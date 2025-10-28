@@ -1,0 +1,22 @@
+{
+  "extends": "@fluxcast/tsconfig/next.json",
+  "compilerOptions": {
+    "baseUrl": ".",
+    "paths": {
+      "@/components/*": ["components/*"],
+      "@/lib/*": ["lib/*"],
+      "@/features/*": ["features/*"]
+    }
+  },
+  "include": [
+    "next-env.d.ts",
+    "app",
+    "components",
+    "features",
+    "lib",
+    "stores",
+    "styles",
+    "__tests__"
+  ],
+  "exclude": ["node_modules"]
+}

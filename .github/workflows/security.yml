@@ -1,0 +1,10 @@
+name: Security Scan
+on:
+  schedule:
+    - cron: '0 6 * * 1'
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "Add SCA tooling once dependencies are pinned."

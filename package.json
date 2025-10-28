@@ -1,0 +1,14 @@
+{
+  "name": "fluxcast-urban",
+  "private": true,
+  "packageManager": "pnpm@9.0.0",
+  "scripts": {
+    "install": "pnpm install",
+    "dev": "pnpm --filter @fluxcast/web dev",
+    "build": "pnpm --filter @fluxcast/web build",
+    "lint": "pnpm lint --recursive"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": []
+  }
+}
