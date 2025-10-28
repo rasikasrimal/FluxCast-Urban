@@ -1,1 +1,234 @@
-# FluxCast-Urban
+# FluxCast Urban — Frontend Standards
+
+Guidelines for building and maintaining the **Next.js + TypeScript** frontend powering the **FluxCast Urban** dashboard — a real-time platform for visualizing city-wide energy demand, climate correlations, and forecasting insights from the R analytics backend.
+
+---
+
+## 🎯 Goal & Scope
+
+The **FluxCast Urban Frontend** is designed to provide:
+- Real-time and forecasted **energy demand visualizations** per city district.  
+- **Uncertainty-aware predictions** (80% & 95% intervals) from R Bayesian models.  
+- **Scenario simulation dashboards** for policy or behavioral interventions.  
+- Spatial **heatmaps and trend visualizations** linked with climate and mobility data.  
+- A seamless user interface for **analysts, city planners, and sustainability teams**.
+
+This app communicates with the **R Plumber analytics API** for model scoring, causal inference, and time-series forecasting.
+
+---
+
+## ⚙️ Tech Stack Snapshot
+
+| Layer | Technology | Notes |
+|-------|-------------|-------|
+| Framework | **Next.js 15 (TypeScript)** | Server Actions + App Router |
+| UI Framework | **Tailwind CSS 4** + **shadcn/ui** + **Radix Primitives** | Modern, accessible UI |
+| Charts | **Plotly.js** / **D3.js** | Forecast bands, uncertainty plots |
+| Maps | **Mapbox GL JS** | District-level spatial overlays |
+| State | **Zustand 5** | Lightweight reactive stores |
+| Animation | **Framer Motion** | Subtle motion feedback |
+| Icons | **Lucide** | Unified iconography |
+| Data Transport | Fetch / WebSocket | Real-time data updates |
+
+---
+
+## 📂 Directory Layout
+
+```text
+apps/web/
+  app/
+    page.tsx                     # Overview dashboard
+    districts/page.tsx           # District-level metrics
+    scenarios/page.tsx           # Scenario simulation UI
+    models/page.tsx              # Model registry and performance
+    api/health/route.ts          # API proxy
+  components/
+    charts/ForecastBands.tsx
+    charts/LoadHeatmap.tsx
+    maps/DistrictMap.tsx
+    ui/...
+  features/
+    overview/
+    districts/
+    scenarios/
+    models/
+  lib/
+    api-client.ts                # Typed fetchers (R API → Next proxy)
+    sockets.ts                   # WebSocket client
+    mapbox.ts                    # Map configuration
+    formats.ts                   # Number, unit, and date utilities
+  stores/
+    useForecastStore.ts
+    useScenarioStore.ts
+  styles/
+    globals.css
+  public/
+  next.config.ts
+  tailwind.config.ts
+  package.json
+🎨 Visual & Interaction Rules
+Design Principles
+
+Clarity — Make energy and climate signals instantly readable.
+
+Consistency — Unified color palette and typography.
+
+Simplicity — Minimal visual noise; no drop shadows or complex gradients.
+
+Responsiveness — Dashboards must scale to all viewports.
+
+Styling Constraints
+
+No shadows (shadow-none everywhere). Use borders, contrast, or rings for depth.
+
+Focus indicators: use ring-1, ring-2, or focus-visible:ring utilities.
+
+Motion: use scale, opacity, or translation—not shadows—for hover/active feedback.
+
+Spacing: maintain 4px rhythm for margin, padding, and gap utilities.
+
+Typography & Colors
+
+text-3xl: headline KPIs
+
+text-xl: section headers
+
+text-base: body copy
+
+text-xs: captions, timestamps
+
+Palette rules:
+
+One neutral family (zinc/stone).
+
+Two accent hues for energy and climate layers (e.g., green–blue).
+
+All themes via CSS variables (bg-accent, text-primary, etc.).
+
+📊 Visualization Standards
+
+Forecast Bands:
+
+Display mean line + shaded 80/95% intervals.
+
+Tooltip: mean, lo80, hi80, lo95, hi95, model_version.
+
+Spatial Heatmaps:
+
+District polygons colored by current_load or forecast_error.
+
+Tooltip shows load, weather, mobility, and error metrics.
+
+Scenario Comparisons:
+
+Dual charts (baseline vs. scenario).
+
+Delta labels in absolute & percentage terms.
+
+Live Updates:
+
+WebSocket feed for nowcasts.
+
+Skeleton or animate-pulse placeholders while streaming.
+
+🔗 API Contracts
+
+All data is proxied through Next.js route handlers:
+
+Endpoint	Method	Description
+/api/forecast?district_id=ID&horizon=H	GET	Get N-hour forecast with intervals
+/api/scenario	POST	Simulate policy or demand interventions
+/api/models/registry	GET	List model versions and metrics
+/api/health	GET	Check API availability
+
+Response format (example):
+
+{
+  "district_id": 12,
+  "issued_at": "2025-10-28T10:00:00Z",
+  "horizon": 72,
+  "points": [
+    { "t": "2025-10-28T11:00:00Z", "mean": 412.4, "lo80": 395.1, "hi80": 430.7 }
+  ],
+  "model_version": "brms_ar_v0.6.2"
+}
+
+🧩 Component Defaults
+Component	Guideline
+Cards, Modals, Tooltips	shadow-none, use border or ring for hierarchy
+Buttons	ring-1 focus, translate-y-[1px] active state
+Inputs	Clear border + ring-1 focus feedback
+Tooltips	Flat color background, no drop shadows
+Charts	Rounded edges off; minimal gridlines; clear labels
+♿ Accessibility
+
+Use semantic HTML (<main>, <section>, <nav>)
+
+Maintain focus visibility at all times
+
+ARIA live regions for streaming chart updates
+
+Contrast ratio ≥ WCAG 2.1 AA
+
+🧠 State & Performance
+
+Fetch data via Server Components or Server Actions.
+
+Live updates pushed via WebSocket.
+
+Cache recent forecasts with React Query or Zustand.
+
+Debounce re-renders (250ms) for streaming data.
+
+Use react-virtual for large district lists.
+
+🧪 Testing
+apps/web/
+  __tests__/formats.test.ts
+  e2e/overview.spec.ts
+  e2e/scenarios.spec.ts
+
+
+Test coverage:
+
+Unit tests: helpers and formatters
+
+Visual regression: chart rendering
+
+Accessibility: axe checks in CI
+
+💻 Local Development
+# install dependencies
+pnpm i
+
+# start dev server
+pnpm dev  # runs on localhost:3000
+
+# setup environment
+cp .env.example .env.local
+# edit NEXT_PUBLIC_MAPBOX_TOKEN and NEXT_PUBLIC_WS_URL
+
+Make Targets
+web:
+	@pnpm --filter @fluxcast/web dev
+
+web-build:
+	@pnpm --filter @fluxcast/web build && pnpm --filter @fluxcast/web start
+
+📘 Docs Structure
+docs/
+  overview.md          # product context, user roles, goals
+  architecture.md      # UI data flow, API integration
+  api.md               # web-to-R endpoints and payloads
+  runbook.md           # deployment and troubleshooting
+  onboarding.md        # developer setup and first forecast
+
+🧾 Notes
+
+Always remove inherited shadows with shadow-none.
+
+Promote reusable primitives to packages/ui when shared.
+
+Document new components or patterns in docs/architecture.md.
+
+Keep commits atomic and descriptive; use feature branches.
