@@ -66,6 +66,7 @@ apps/web/
   next.config.ts
   tailwind.config.ts
   package.json
+```
 🎨 Visual & Interaction Rules
 Design Principles
 
