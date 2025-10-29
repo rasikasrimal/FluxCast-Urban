@@ -5,6 +5,8 @@ import {
   EmberCIPoint,
   EmberDemandPayload,
   EmberDemandPoint,
+  EmberEmissionsPayload,
+  EmberEmissionsPoint,
   EmberGenerationPayload,
   EmberGenerationPoint,
   EmberOptionsPayload,
@@ -12,7 +14,10 @@ import {
 
 type QueryParams = Record<string, string | undefined>;
 
+type Temporal = 'monthly' | 'yearly';
+
 type DemandParams = Partial<{
+  temporal: Temporal;
   entity: string;
   entity_code: string;
   start_date: string;
@@ -22,6 +27,7 @@ type DemandParams = Partial<{
 }>;
 
 type GenerationParams = Partial<{
+  temporal: Temporal;
   entity: string;
   entity_code: string;
   start_date: string;
@@ -43,10 +49,22 @@ type CapacityParams = Partial<{
 }>;
 
 type CIParams = Partial<{
+  temporal: Temporal;
   entity: string;
   entity_code: string;
   start_date: string;
   end_date: string;
+}>;
+
+type EmissionsParams = Partial<{
+  temporal: Temporal;
+  entity: string;
+  entity_code: string;
+  start_date: string;
+  end_date: string;
+  series: string;
+  is_aggregate_entity: string;
+  is_aggregate_series: string;
 }>;
 
 type OptionsParams = Partial<QueryParams>;
@@ -124,16 +142,58 @@ async function readEmberJSON(path: string, params: Record<string, string | undef
   }
 }
 
-function extractDemandRange(raw: unknown): { min?: number; max?: number } | undefined {
+function parseRangeCandidate(candidate: unknown): { min?: number; max?: number } | undefined {
+  if (!candidate) return undefined;
+  if (typeof candidate === 'string') {
+    const parts = candidate.split(',');
+    const range: { min?: number; max?: number } = {};
+    parts.forEach((part) => {
+      const [key, value] = part.split('=').map((segment) => segment.trim());
+      const numeric = Number(value);
+      if (key === 'min' && Number.isFinite(numeric)) {
+        range.min = numeric;
+      }
+      if (key === 'max' && Number.isFinite(numeric)) {
+        range.max = numeric;
+      }
+    });
+    if (typeof range.min === 'number' || typeof range.max === 'number') {
+      return range;
+    }
+    return undefined;
+  }
+  if (typeof candidate === 'object') {
+    const min = (candidate as Record<string, unknown>).min;
+    const max = (candidate as Record<string, unknown>).max;
+    return {
+      min: typeof min === 'number' ? (min as number) : undefined,
+      max: typeof max === 'number' ? (max as number) : undefined,
+    };
+  }
+  return undefined;
+}
+
+function extractRange(raw: unknown): { min?: number; max?: number } | undefined {
   if (!raw || typeof raw !== 'object') return undefined;
-  const candidate = (raw as Record<string, unknown>).include_all_dates_value_range;
-  if (!candidate || typeof candidate !== 'object') return undefined;
-  const min = (candidate as Record<string, unknown>).min;
-  const max = (candidate as Record<string, unknown>).max;
-  return {
-    min: typeof min === 'number' ? min : undefined,
-    max: typeof max === 'number' ? max : undefined,
-  };
+  const direct = parseRangeCandidate((raw as Record<string, unknown>).include_all_dates_value_range);
+  if (direct) return direct;
+  const stats = (raw as Record<string, unknown>).stats;
+  if (stats && typeof stats === 'object') {
+    const candidate =
+      (stats as Record<string, unknown>).include_all_dates_value_range ??
+      (stats as Record<string, unknown>).query_all_dates_value_range;
+    return parseRangeCandidate(candidate);
+  }
+  return undefined;
+}
+
+function clampToYear(value: string | undefined): string | undefined {
+  if (typeof value !== 'string') return undefined;
+  if (/^\d{4}$/.test(value)) return value;
+  if (value.length >= 4 && /^\d{4}/.test(value)) {
+    return value.slice(0, 4);
+  }
+  return value;
 }
 
 function extractOptions(raw: unknown): string[] {
@@ -159,38 +219,42 @@ function extractOptions(raw: unknown): string[] {
 }
 
 async function getDemandDirect(params: DemandParams): Promise<EmberDemandPayload> {
+  const temporal: Temporal = params.temporal ?? 'monthly';
   const query: Record<string, string | undefined> = {
     entity: params.entity,
     entity_code: params.entity_code,
-    start_date: params.start_date,
-    end_date: params.end_date,
+    start_date: temporal === 'yearly' ? clampToYear(params.start_date) : params.start_date,
+    end_date: temporal === 'yearly' ? clampToYear(params.end_date) : params.end_date,
     is_aggregate_entity: params.is_aggregate_entity,
     include_all_dates_value_range: params.include_all_dates_value_range,
   };
-  const json = await readEmberJSON('/electricity-demand/monthly', query);
+  const json = await readEmberJSON(`/electricity-demand/${temporal}`, query);
   const rows = Array.isArray(json?.data) ? json.data : [];
   const thin = rows
     .filter((row: any) => row && typeof row.demand_twh === 'number' && typeof row.date === 'string')
     .map((row: any) => ({
       date: row.date,
       demand_twh: row.demand_twh as number,
+      demand_mwh_per_capita:
+        typeof row.demand_mwh_per_capita === 'number' ? (row.demand_mwh_per_capita as number) : undefined,
     }));
-  const range = extractDemandRange(json);
+  const range = extractRange(json);
   return { raw: json, thin, range };
 }
 
 async function getGenerationDirect(params: GenerationParams): Promise<EmberGenerationPayload> {
+  const temporal: Temporal = params.temporal ?? 'monthly';
   const query: Record<string, string | undefined> = {
     entity: params.entity,
     entity_code: params.entity_code,
-    start_date: params.start_date,
-    end_date: params.end_date,
+    start_date: temporal === 'yearly' ? clampToYear(params.start_date) : params.start_date,
+    end_date: temporal === 'yearly' ? clampToYear(params.end_date) : params.end_date,
     is_aggregate_entity: params.is_aggregate_entity,
     is_aggregate_series: params.is_aggregate_series,
     series: params.series,
     fuel: params.fuel,
   };
-  const json = await readEmberJSON('/electricity-generation/monthly', query);
+  const json = await readEmberJSON(`/electricity-generation/${temporal}`, query);
   const rows = Array.isArray(json?.data) ? json.data : [];
   const thin = rows
     .filter(
@@ -235,19 +299,48 @@ async function getCapacityDirect(params: CapacityParams): Promise<EmberCapacityP
 }
 
 async function getCIDirect(params: CIParams): Promise<EmberCIPayload> {
+  const temporal: Temporal = params.temporal ?? 'monthly';
   const query: Record<string, string | undefined> = {
     entity: params.entity,
     entity_code: params.entity_code,
-    start_date: params.start_date,
-    end_date: params.end_date,
+    start_date: temporal === 'yearly' ? clampToYear(params.start_date) : params.start_date,
+    end_date: temporal === 'yearly' ? clampToYear(params.end_date) : params.end_date,
   };
-  const json = await readEmberJSON('/electricity-carbon-intensity/monthly', query);
+  const json = await readEmberJSON(`/carbon-intensity/${temporal}`, query);
   const rows = Array.isArray(json?.data) ? json.data : [];
   const thin = rows
     .filter((row: any) => row && typeof row.date === 'string' && typeof row.emissions_intensity_gco2_per_kwh === 'number')
     .map((row: any) => ({
       date: row.date,
       emissions_intensity_gco2_per_kwh: row.emissions_intensity_gco2_per_kwh as number,
+    }));
+  return { raw: json, thin };
+}
+
+async function getEmissionsDirect(params: EmissionsParams): Promise<EmberEmissionsPayload> {
+  const temporal: Temporal = params.temporal ?? 'monthly';
+  const query: Record<string, string | undefined> = {
+    entity: params.entity,
+    entity_code: params.entity_code,
+    start_date: temporal === 'yearly' ? clampToYear(params.start_date) : params.start_date,
+    end_date: temporal === 'yearly' ? clampToYear(params.end_date) : params.end_date,
+    series: params.series,
+    is_aggregate_entity: params.is_aggregate_entity,
+    is_aggregate_series: params.is_aggregate_series,
+  };
+  const json = await readEmberJSON(`/power-sector-emissions/${temporal}`, query);
+  const rows = Array.isArray(json?.data) ? json.data : [];
+  const thin = rows
+    .filter(
+      (row: any) =>
+        row && typeof row.date === 'string' && typeof row.emissions_mtco2 === 'number' && typeof row.series === 'string',
+    )
+    .map((row: any) => ({
+      date: row.date,
+      series: row.series as string,
+      emissions_mtco2: row.emissions_mtco2 as number,
+      share_of_emissions_pct:
+        typeof row.share_of_emissions_pct === 'number' ? (row.share_of_emissions_pct as number) : undefined,
     }));
   return { raw: json, thin };
 }
@@ -264,16 +357,19 @@ async function getOptionsDirect(
   return { raw: json, options };
 }
 
-function dedupeAndSortByDate<T extends { date: string }>(rows: T[]): T[] {
+function dedupeAndSortByDate<T extends { date: string; series?: string }>(rows: T[]): T[] {
   const map = new Map<string, T>();
   rows.forEach((row) => {
-    if (!map.has(row.date)) {
-      map.set(row.date, row);
-    } else {
-      map.set(row.date, row);
-    }
+    const key = `${row.date}-${typeof row.series === 'string' ? row.series : ''}`;
+    map.set(key, row);
   });
-  return Array.from(map.values()).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+  return Array.from(map.values()).sort((a, b) => {
+    if (a.date < b.date) return -1;
+    if (a.date > b.date) return 1;
+    const aSeries = typeof a.series === 'string' ? a.series : '';
+    const bSeries = typeof b.series === 'string' ? b.series : '';
+    return aSeries.localeCompare(bSeries);
+  });
 }
 
 export async function getDemand(params: DemandParams = {}): Promise<EmberDemandPayload> {
@@ -283,6 +379,7 @@ export async function getDemand(params: DemandParams = {}): Promise<EmberDemandP
     return { raw: payload.raw, thin, range: payload.range };
   }
   const query: QueryParams = {
+    temporal: params.temporal,
     entity: params.entity,
     entity_code: params.entity_code,
     start_date: params.start_date,
@@ -302,6 +399,7 @@ export async function getGeneration(params: GenerationParams = {}): Promise<Embe
     return { raw: payload.raw, thin };
   }
   const query: QueryParams = {
+    temporal: params.temporal,
     entity: params.entity,
     entity_code: params.entity_code,
     start_date: params.start_date,
@@ -343,6 +441,7 @@ export async function getCI(params: CIParams = {}): Promise<EmberCIPayload> {
     return { raw: payload.raw, thin };
   }
   const query: QueryParams = {
+    temporal: params.temporal,
     entity: params.entity,
     entity_code: params.entity_code,
     start_date: params.start_date,
@@ -350,6 +449,27 @@ export async function getCI(params: CIParams = {}): Promise<EmberCIPayload> {
   };
   const payload = await apiFetch<EmberCIPayload>('/api/ember/ci', query);
   const thin = dedupeAndSortByDate<EmberCIPoint>(payload.thin ?? []);
+  return { raw: payload.raw, thin };
+}
+
+export async function getEmissions(params: EmissionsParams = {}): Promise<EmberEmissionsPayload> {
+  if (isServer && !resolveBaseUrl()) {
+    const payload = await getEmissionsDirect(params);
+    const thin = dedupeAndSortByDate<EmberEmissionsPoint>(payload.thin ?? []);
+    return { raw: payload.raw, thin };
+  }
+  const query: QueryParams = {
+    temporal: params.temporal,
+    entity: params.entity,
+    entity_code: params.entity_code,
+    start_date: params.start_date,
+    end_date: params.end_date,
+    series: params.series,
+    is_aggregate_entity: params.is_aggregate_entity,
+    is_aggregate_series: params.is_aggregate_series,
+  };
+  const payload = await apiFetch<EmberEmissionsPayload>('/api/ember/emissions', query);
+  const thin = dedupeAndSortByDate<EmberEmissionsPoint>(payload.thin ?? []);
   return { raw: payload.raw, thin };
 }
 

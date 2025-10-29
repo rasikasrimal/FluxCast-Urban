@@ -1,6 +1,7 @@
 export type EmberDemandPoint = {
   date: string;
   demand_twh: number;
+  demand_mwh_per_capita?: number;
 };
 
 export type EmberDemandPayload = {
@@ -41,6 +42,18 @@ export type EmberCapacityPoint = {
 export type EmberCapacityPayload = {
   raw: unknown;
   thin: EmberCapacityPoint[];
+};
+
+export type EmberEmissionsPoint = {
+  date: string;
+  series: string;
+  emissions_mtco2: number;
+  share_of_emissions_pct?: number;
+};
+
+export type EmberEmissionsPayload = {
+  raw: unknown;
+  thin: EmberEmissionsPoint[];
 };
 
 export type EmberOptionsPayload = {

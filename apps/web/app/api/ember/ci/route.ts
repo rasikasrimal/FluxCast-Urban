@@ -2,9 +2,20 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { baseQuerySchema, fetchFromEmber, handleUpstreamError, parseQuery } from '../utils';
 
-const ciQuery = baseQuerySchema.pick({ entity: true, entity_code: true, start_date: true, end_date: true });
+const ciQuery = baseQuerySchema
+  .pick({ entity: true, entity_code: true, start_date: true, end_date: true })
+  .extend({ temporal: z.enum(['monthly', 'yearly']).default('monthly') });
 
 type CIQuery = z.infer<typeof ciQuery>;
+
+function clampToYear(value: string | undefined): string | undefined {
+  if (typeof value !== 'string') return undefined;
+  if (/^\d{4}$/.test(value)) return value;
+  if (value.length >= 4 && /^\d{4}/.test(value)) {
+    return value.slice(0, 4);
+  }
+  return value;
+}
 
 export async function GET(req: NextRequest) {
   const key = process.env.EMBER_API_KEY;
@@ -22,12 +33,12 @@ export async function GET(req: NextRequest) {
   const params: Record<string, string | undefined> = {
     entity: query.entity,
     entity_code: query.entity_code,
-    start_date: query.start_date,
-    end_date: query.end_date,
+    start_date: query.temporal === 'yearly' ? clampToYear(query.start_date) : query.start_date,
+    end_date: query.temporal === 'yearly' ? clampToYear(query.end_date) : query.end_date,
   };
 
   try {
-    const response = await fetchFromEmber('/carbon-intensity/monthly', params);
+    const response = await fetchFromEmber(`/carbon-intensity/${query.temporal}`, params);
     if (response.status === 403 || response.status === 404 || !response.ok) {
       return handleUpstreamError(response);
     }

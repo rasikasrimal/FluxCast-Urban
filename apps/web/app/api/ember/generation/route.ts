@@ -4,9 +4,19 @@ import { baseQuerySchema, fetchFromEmber, handleUpstreamError, parseQuery } from
 
 const generationQuery = baseQuerySchema.extend({
   is_aggregate_series: z.string().default('false'),
+  temporal: z.enum(['monthly', 'yearly']).default('monthly'),
 });
 
 type GenerationQuery = z.infer<typeof generationQuery>;
+
+function clampToYear(value: string | undefined): string | undefined {
+  if (typeof value !== 'string') return undefined;
+  if (/^\d{4}$/.test(value)) return value;
+  if (value.length >= 4 && /^\d{4}/.test(value)) {
+    return value.slice(0, 4);
+  }
+  return value;
+}
 
 export async function GET(req: NextRequest) {
   const key = process.env.EMBER_API_KEY;
@@ -24,8 +34,8 @@ export async function GET(req: NextRequest) {
   const params: Record<string, string | undefined> = {
     entity: query.entity,
     entity_code: query.entity_code,
-    start_date: query.start_date,
-    end_date: query.end_date,
+    start_date: query.temporal === 'yearly' ? clampToYear(query.start_date) : query.start_date,
+    end_date: query.temporal === 'yearly' ? clampToYear(query.end_date) : query.end_date,
     is_aggregate_entity: query.is_aggregate_entity,
     is_aggregate_series: query.is_aggregate_series,
     series: query.series,
@@ -33,7 +43,7 @@ export async function GET(req: NextRequest) {
   };
 
   try {
-    const response = await fetchFromEmber('/electricity-generation/monthly', params);
+    const response = await fetchFromEmber(`/electricity-generation/${query.temporal}`, params);
     if (response.status === 403 || response.status === 404 || !response.ok) {
       return handleUpstreamError(response);
     }
