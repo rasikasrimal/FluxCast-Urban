@@ -119,21 +119,6 @@ export default function OverviewSection({ initialFeatures }: OverviewSectionProp
 
       <div className="flex flex-col gap-6">
         <div className="flex flex-col overflow-hidden rounded-3xl border border-muted bg-white/80 shadow-sm transition-colors duration-300 dark:border-slate-700 dark:bg-slate-900">
-          <div className="flex flex-col gap-1 border-b border-slate-200/60 px-5 py-4 dark:border-slate-700/60">
-            <div className="flex items-center justify-between gap-3">
-              <div>
-                <h2 className="text-base font-semibold text-slate-900 transition-colors duration-300 dark:text-slate-100">
-                  Interactive Choropleth Map
-                </h2>
-                <p className="text-xs text-slate-500 transition-colors duration-300 dark:text-slate-400">
-                  Hover a district to inspect demand. Click to pin the sidebar insights.
-                </p>
-              </div>
-              <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-                {features.length} districts
-              </span>
-            </div>
-          </div>
           <div className="relative">
             <div className="w-full aspect-[16/9] md:aspect-[18/10]">
               <DistrictMap totalEnergy={total} />
