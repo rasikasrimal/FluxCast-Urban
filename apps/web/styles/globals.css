@@ -1,0 +1,6 @@
+/* Tailwind directives and theme variables will land here. */
+
+:root {
+  --background: #ffffff;
+  --foreground: #0f172a;
+}

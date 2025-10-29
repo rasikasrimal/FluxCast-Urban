@@ -1,0 +1,33 @@
+{
+  "name": "@fluxcast/web",
+  "version": "0.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint . --max-warnings=0"
+  },
+  "dependencies": {
+    "@fluxcast/ui": "workspace:*",
+    "next": "16.0.0",
+    "react": "19.2.0",
+    "react-dom": "19.2.0",
+    "zustand": "5.0.0"
+  },
+  "devDependencies": {
+    "@fluxcast/config": "workspace:*",
+    "@fluxcast/tsconfig": "workspace:*",
+    "@types/node": "22.8.4",
+    "@types/react": "19.2.2",
+    "@types/react-dom": "19.2.2",
+    "autoprefixer": "10.4.19",
+    "eslint": "9.14.0",
+    "eslint-config-next": "16.0.0",
+    "postcss": "8.4.35",
+    "tailwindcss": "3.4.16",
+    "typescript": "5.6.3",
+    "babel-plugin-react-compiler": "1.0.0",
+    "vitest": "2.1.4"
+  }
+}

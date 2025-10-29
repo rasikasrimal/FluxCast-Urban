@@ -1,0 +1,14 @@
+{
+  "name": "fluxcast-urban",
+  "workspaceFolder": "/workspace",
+  "postCreateCommand": "pnpm install",
+  "customizations": {
+    "vscode": {
+      "settings": {
+        "files.exclude": {
+          "**/.pnpm-store": true
+        }
+      }
+    }
+  }
+}

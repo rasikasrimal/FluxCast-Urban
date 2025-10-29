@@ -1,0 +1,7 @@
+# FluxCast Urban service toggles (local dev relies on pnpm scripts, no Docker compose).
+web:
+  port: 3000
+rAnalytics:
+  port: 8000
+worker:
+  redisUrl: redis://localhost:6379

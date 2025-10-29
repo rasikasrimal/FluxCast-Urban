@@ -21,14 +21,23 @@ This app communicates with the **R Plumber analytics API** for model scoring, ca
 
 | Layer | Technology | Notes |
 |-------|-------------|-------|
-| Framework | **Next.js 15 (TypeScript)** | Server Actions + App Router |
-| UI Framework | **Tailwind CSS 4** + **shadcn/ui** + **Radix Primitives** | Modern, accessible UI |
+| Framework | **Next.js 16 (TypeScript)** | App Router + Server Actions |
+| UI Framework | **Tailwind CSS 3** + **shadcn/ui** + **Radix Primitives** | Modern, accessible UI |
 | Charts | **Plotly.js** / **D3.js** | Forecast bands, uncertainty plots |
 | Maps | **Mapbox GL JS** | District-level spatial overlays |
 | State | **Zustand 5** | Lightweight reactive stores |
 | Animation | **Framer Motion** | Subtle motion feedback |
 | Icons | **Lucide** | Unified iconography |
 | Data Transport | Fetch / WebSocket | Real-time data updates |
+
+> **Runtime requirements**: Node.js **20.9+** and pnpm **9.x**. The workspace leans on the Next.js 16 defaults (Turbopack, Cache Components, React Compiler) so older Node versions will not boot the dev server.
+
+### Next.js 16 highlights we rely on
+
+- **Cache Components** are enabled in `apps/web/next.config.mjs` so routes can opt into Partial Pre-Rendering without forfeiting dynamic data.
+- **React Compiler** improves rendering performance for the shared UI primitives—remember to keep components pure for best results.
+- **proxy.ts** replaces the legacy middleware entry point; future API rewrites should live there to keep the network boundary explicit.
+- **Turbopack filesystem cache** is enabled for faster cold starts on large refactors.
 
 ---
 
@@ -63,7 +72,7 @@ apps/web/
   styles/
     globals.css
   public/
-  next.config.ts
+  next.config.mjs
   tailwind.config.ts
   package.json
 ```

@@ -1,0 +1,16 @@
+{
+  "name": "fluxcast-urban",
+  "private": true,
+  "packageManager": "pnpm@9.0.0",
+  "scripts": {
+    "dev": "pnpm --filter @fluxcast/web dev",
+    "build": "pnpm --filter @fluxcast/web build",
+    "lint": "pnpm --filter @fluxcast/web lint"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [],
+    "overrides": {
+      "tailwindcss": "3.4.16"
+    }
+  }
+}

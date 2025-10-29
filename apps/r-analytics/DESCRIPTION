@@ -1,0 +1,6 @@
+Package: fluxcast-urban
+Title: FluxCast Urban Analytics API
+Version: 0.0.0
+Description: Placeholder metadata for the Plumber service.
+Encoding: UTF-8
+LazyData: true
