@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo } from 'react';
-import { scaleLinear } from 'd3-scale';
+import { scaleLinear } from 'd3';
 import { formatPercent, formatTWh } from '@/lib/formats';
 import type { DistrictEnergyFeature } from '@/lib/types';
 import { selectFeatures, useDistrictStore } from '@/stores/useDistrictStore';

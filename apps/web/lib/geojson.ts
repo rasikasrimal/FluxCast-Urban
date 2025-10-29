@@ -2,6 +2,8 @@ import type { DistrictEnergyFeature } from '@/lib/types';
 
 const GEOBOUNDARIES_URL =
   'https://github.com/wmgeolab/geoBoundaries/raw/9469f09/releaseData/gbOpen/LKA/ADM2/geoBoundaries-LKA-ADM2.geojson';
+const GEOBOUNDARIES_MEDIA_URL =
+  'https://media.githubusercontent.com/media/wmgeolab/geoBoundaries/9469f09/releaseData/gbOpen/LKA/ADM2/geoBoundaries-LKA-ADM2.geojson';
 
 const TARGET_TOTAL_TWH = 132;
 
@@ -18,6 +20,28 @@ type RawCollection = {
   type: 'FeatureCollection';
   features: RawFeature[];
 };
+
+async function fetchCollection(): Promise<RawCollection> {
+  const response = await fetch(GEOBOUNDARIES_URL, {
+    next: { revalidate: 3600 },
+    headers: { Accept: 'application/json' },
+  });
+
+  if (!response.ok) {
+    throw new Error(`Failed to fetch GeoBoundaries dataset (${response.status})`);
+  }
+
+  const text = await response.text();
+  if (!text.startsWith('version https://git-lfs.github.com/spec/v1')) {
+    return JSON.parse(text) as RawCollection;
+  }
+
+  const mediaResponse = await fetch(GEOBOUNDARIES_MEDIA_URL, { next: { revalidate: 3600 } });
+  if (!mediaResponse.ok) {
+    throw new Error(`Failed to fetch GeoBoundaries media dataset (${mediaResponse.status})`);
+  }
+  return (await mediaResponse.json()) as RawCollection;
+}
 
 function deterministicRandom(seed: string): number {
   let hash = 0;
@@ -67,16 +91,7 @@ export async function fetchGeoBoundaries(): Promise<DistrictEnergyFeature[]> {
     }));
   }
 
-  const response = await fetch(GEOBOUNDARIES_URL, {
-    // Cache for an hour in Next.js data cache while also memoising in-memory.
-    next: { revalidate: 3600 },
-  });
-
-  if (!response.ok) {
-    throw new Error(`Failed to fetch GeoBoundaries dataset (${response.status})`);
-  }
-
-  const collection = (await response.json()) as RawCollection;
+  const collection = await fetchCollection();
   const enriched = withEnergyValues(collection);
   cachedFeatures = enriched;
 
