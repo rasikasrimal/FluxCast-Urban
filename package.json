@@ -8,6 +8,9 @@
     "lint": "pnpm --filter @fluxcast/web lint"
   },
   "pnpm": {
-    "onlyBuiltDependencies": []
+    "onlyBuiltDependencies": [],
+    "overrides": {
+      "tailwindcss": "3.4.16"
+    }
   }
 }

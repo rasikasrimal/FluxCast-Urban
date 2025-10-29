@@ -1,16 +1,12 @@
 /**
- * FluxCast Urban Next.js configuration
- * - Enables Cache Components for opt-in partial prerendering per Next.js 16 guidance
- * - Keeps typed routes during development for safer refactors
- * - Opts into the React Compiler and Turbopack FS caching to exercise the new toolchain
+ * FluxCast Urban Next.js configuration (v16)
+ * - Opt into React Compiler
+ * - Enable typed routes via TypeScript option
  */
 const config = {
-  cacheComponents: true,
+  // Next 16: top-level flags
   reactCompiler: true,
   typedRoutes: true,
-  experimental: {
-    turbopackFileSystemCacheForDev: true,
-  },
 };
 
 export default config;
