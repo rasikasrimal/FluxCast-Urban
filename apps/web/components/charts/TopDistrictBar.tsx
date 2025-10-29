@@ -1,7 +1,6 @@
 'use client';
 
 import { useMemo } from 'react';
-import { scaleLinear } from 'd3-scale';
 import { formatPercent, formatTWh } from '@/lib/formats';
 import type { DistrictEnergyFeature } from '@/lib/types';
 
@@ -14,9 +13,11 @@ export default function TopDistrictBar({ features, totalEnergy }: TopDistrictBar
   const data = useMemo(() => {
     const sorted = [...features].sort((a, b) => b.properties.energy_twh - a.properties.energy_twh).slice(0, 5);
     const max = sorted.length ? sorted[0].properties.energy_twh : 0;
+    const maxDenominator = max > 0 ? max : 1;
+
     return {
       sorted,
-      scale: scaleLinear().domain([0, max || 1]).range([0, 100]),
+      maxDenominator,
     };
   }, [features]);
 
@@ -37,8 +38,9 @@ export default function TopDistrictBar({ features, totalEnergy }: TopDistrictBar
       <ol className="flex flex-col gap-3">
         {data.sorted.map((feature, index) => {
           const value = feature.properties.energy_twh;
-          const width = `${data.scale(value)}%`;
-          const share = totalEnergy > 0 ? formatPercent((value / totalEnergy) * 100) : '—';
+          const width = `${(value / data.maxDenominator) * 100}%`;
+          const share = totalEnergy > 0 ? formatPercent((value / totalEnergy) * 100) : 'N/A';
+
           return (
             <li key={feature.properties.shapeISO} className="group">
               <div className="flex items-center justify-between text-xs font-medium uppercase tracking-[0.18em] text-slate-500 dark:text-slate-400">
@@ -66,4 +68,3 @@ export default function TopDistrictBar({ features, totalEnergy }: TopDistrictBar
     </section>
   );
 }
-
