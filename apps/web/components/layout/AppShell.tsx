@@ -47,7 +47,7 @@ export function AppShell({ children }: AppShellProps) {
         <div className="mx-auto flex max-w-7xl flex-col gap-2 px-6 py-4 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between">
           <span>© {new Date().getFullYear()} FluxCast Urban</span>
           <span>Realtime energy intelligence</span>
-          <span className="text-slate-600">Data Source: Ember (CC BY 4.0)</span>
+          <span className="text-slate-600">Data Source: GeoBoundaries Sri Lanka Districts (CC BY 4.0)</span>
         </div>
       </footer>
     </div>

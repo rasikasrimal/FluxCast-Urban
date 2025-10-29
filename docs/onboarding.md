@@ -2,14 +2,14 @@
 
 Prerequisites
 - Node.js 20.9+ and pnpm 9.x
-- Git, a modern browser, and Ember API access (obtain an API key from Ember Energy)
+- Git and a modern browser
 
 Install dependencies
 - From the repo root: `pnpm install`
 
 Configure environment
-- Copy `apps/web/.env.example` to `apps/web/.env.local` and edit values.
-- Set `EMBER_API_KEY` to your Ember credential (server-only) and override `EMBER_BASE` if targeting a non-default region.
+- Copy `apps/web/.env.example` to `apps/web/.env.local` if you need to override defaults (no API keys required).
+- Optionally set `NEXT_PUBLIC_API_BASE_URL` when deploying behind a reverse proxy.
 
 Run the web app
 - Dev: `pnpm --filter @fluxcast/web dev` (http://localhost:3000)
@@ -22,4 +22,3 @@ Optional: run the ETL worker stub
 Notes
 - If a previous dev server is running, remove the lock at `apps/web/.next/dev/lock` after stopping the process.
 - Tailwind v3 is pinned; do not mix Tailwind 4 alpha in this workspace.
-

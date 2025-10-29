@@ -23,6 +23,11 @@ const gwhFormatter = new Intl.NumberFormat('en-US', {
   maximumFractionDigits: 1,
 });
 
+const twhFormatter = new Intl.NumberFormat('en-US', {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+
 const gwFormatter = new Intl.NumberFormat('en-US', {
   minimumFractionDigits: 2,
   maximumFractionDigits: 2,
@@ -51,6 +56,10 @@ export function kwh(value: number, options: { suffix?: string } = {}): string {
 
 export function formatGWh(value: number): string {
   return `${gwhFormatter.format(value)} GWh`;
+}
+
+export function formatTWh(value: number): string {
+  return `${twhFormatter.format(value)} TWh`;
 }
 
 export function formatGW(value: number): string {

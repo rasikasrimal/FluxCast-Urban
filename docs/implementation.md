@@ -9,22 +9,21 @@ Code structure
 - `packages/config` — Shared lint/tailwind config.
 
 Key modules
-- `apps/web/components/cards/EnergyDemandCards.tsx` — KPI cards.
-- `apps/web/lib/demand.ts` — Resamples Ember monthly demand to hourly for charts.
-- `apps/web/lib/ember.ts` — Client helper for Ember-backed routes.
-- `apps/web/app/api/ember/*` — Route handlers for demand, generation, capacity, carbon intensity, and options.
+- `apps/web/stores/district-data.tsx` — Fetches `/api/districts`, assigns synthetic `energy_twh` values, and exposes them via React context.
+- `apps/web/components/charts/LoadHeatmap.tsx` — SVG choropleth built with D3.
+- `apps/web/features/overview/OverviewSection.tsx` — Overview KPI cards plus the choropleth.
+- `apps/web/features/districts/DistrictsExplorer.tsx` — Combined map and ranking table for drilldowns.
+- `apps/web/features/scenarios/ScenarioPanel.tsx` — Scenario simulator applying growth multipliers to cached features.
+- `apps/web/features/models/CapacityTable.tsx` — Distribution analytics and top-district summaries.
 
 Important logic
-- KPI derivation computes monthly demand variance, YoY fuel growth counts, and latest data currency from Ember payloads.
-- Demand resampler shapes monthly data into a smooth hourly curve for the forecast bands and scenario simulator.
+- Deterministic hashing (`seededRandom`) ensures synthetic `energy_twh` values remain stable between renders.
+- Context-driven data sharing avoids duplicate fetches across pages.
+- D3 projections (`geoMercator`) resize automatically to the SVG viewport for responsive layouts.
 
 Configuration & env
-- `apps/web/.env.local` — local environment; see `.env.example`.
-- `EMBER_API_KEY` — Ember API key (server-only).
-- `EMBER_BASE` — optional Ember base URL override.
+- `apps/web/.env.local` — local environment; see `.env.example` (no secrets required for GeoBoundaries).
 - `NEXT_PUBLIC_API_BASE_URL` — optional client base for API (often `/api`).
-- `NEXT_PUBLIC_MAPBOX_TOKEN` — maps.
 
 Dependencies
-- Next 16 / React 19.2 / Tailwind 3.x / Zustand 5 / TypeScript 5.6 / ESLint 9 / Vitest 2.
-
+- Next 16 / React 19.2 / Tailwind 3.x / TypeScript 5.6 / ESLint 9 / Vitest 2 / D3 7.

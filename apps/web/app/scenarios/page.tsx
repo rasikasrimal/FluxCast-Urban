@@ -1,15 +1,13 @@
 import AppShell from '@/components/layout/AppShell';
 import ScenarioPanel from '@/features/scenarios/ScenarioPanel';
-import { getDemand } from '@/lib/ember';
-import { resampleDemandToHourly } from '@/lib/demand';
+import { DistrictDataProvider } from '@/stores/district-data';
 
-export default async function ScenariosPage() {
-  const demand = await getDemand();
-  const baseline = resampleDemandToHourly(demand.thin ?? [], 168, demand.range);
-
+export default function ScenariosPage() {
   return (
     <AppShell>
-      <ScenarioPanel baseline={baseline} />
+      <DistrictDataProvider>
+        <ScenarioPanel />
+      </DistrictDataProvider>
     </AppShell>
   );
 }
