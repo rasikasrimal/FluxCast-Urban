@@ -2,6 +2,11 @@
   "name": "fluxcast-urban",
   "private": true,
   "packageManager": "pnpm@9.0.0",
+  "workspaces": [
+    "apps/*",
+    "packages/*",
+    "tools/*"
+  ],
   "scripts": {
     "dev": "pnpm --filter @fluxcast/web dev",
     "build": "pnpm --filter @fluxcast/web build",
