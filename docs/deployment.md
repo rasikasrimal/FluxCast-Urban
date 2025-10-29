@@ -6,7 +6,8 @@ Environments
 
 Prerequisites
 - Set environment variables in `apps/web/.env` or platform secrets:
-  - `ANALYTICS_API_URL` — upstream R Plumber base URL
+  - `EMBER_API_KEY` — required for live Ember queries (keep server-side)
+  - `EMBER_BASE` — optional override for the Ember API base URL
   - `NEXT_PUBLIC_API_BASE_URL` — optional, client base for API (often `/api`)
   - `NEXT_PUBLIC_MAPBOX_TOKEN` — if maps are enabled
 
@@ -27,6 +28,6 @@ Rollback
 - Re‑deploy the previous successful build or pin the previous image. Keep env vars unchanged unless rolling back a config change.
 
 Operational checks
-- GET `/api/health` returns `{ status: 'ok' }`
-- GET `/api/forecast?district_id=metro-core&horizon=1` returns a JSON payload
+- GET `/api/ember/demand` returns a `{ raw, thin }` payload with HTTP 200
+- GET `/api/ember/generation?series=Solar` returns series data for configured entities
 

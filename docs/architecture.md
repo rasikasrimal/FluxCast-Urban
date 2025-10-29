@@ -7,23 +7,24 @@ High‑level architecture
     ▼
   Next.js 16 App (apps/web)
     ├─ App Router (Server Components)
-    ├─ API Routes: /api/forecast, /api/scenario, /api/models/registry, /api/health
+    ├─ API Routes: /api/ember/demand, /api/ember/generation, /api/ember/capacity, /api/ember/ci, /api/ember/options/*
     └─ Proxy (proxy.ts) for future rewrites/redirects
     │
     ▼
-  R Analytics (Plumber, external service)
-    ├─ /forecast (GET)
-    ├─ /scenario (POST)
-    └─ /models/registry (GET)
+  Ember Energy API (external service)
+    ├─ /electricity-demand/monthly
+    ├─ /electricity-generation/monthly
+    ├─ /installed-capacity/monthly
+    └─ /carbon-intensity/monthly
     
   ETL Worker (apps/etl-worker)
     └─ BullMQ (planned) for ingestion/retraining jobs
 
-Data flow (forecast)
-1) UI server component requests energy snapshot.
-2) Web server calls internal /api/forecast.
-3) If ANALYTICS_API_URL is configured, proxy to the R service; otherwise return a stub.
-4) UI computes KPIs (current MW, deltas, peaks) and renders cards.
+Data flow (demand)
+1) Overview server component requests the monthly demand payload.
+2) Web server calls internal `/api/ember/demand`, which appends the Ember API key and retries transient failures.
+3) The proxy returns both the raw Ember JSON and a thin `{ date, demand_twh }` series (plus min/max bounds when available).
+4) The client resamples the monthly values to an hourly curve for the forecast bands and KPI metrics.
 
 Technology stack
 - Framework: Next.js 16 (Node 20.9+), React 19.2, Turbopack, React Compiler.
@@ -34,9 +35,9 @@ Technology stack
 - Maps/Charts: Mapbox GL and Plotly/D3 (placeholders present).
 
 Key modules
-- apps/web/app/api/forecast/route.ts — Forecast proxy/stub.
-- apps/web/lib/forecast.ts — Shared forecast client (SSR‑safe).
-- apps/web/lib/energy.ts — Derives KPI snapshot from forecast payloads.
+- apps/web/app/api/ember/* — Ember dataset proxies with shared retry/timeout logic.
+- apps/web/lib/ember.ts — SSR/client-safe helpers that call the internal routes and dedupe/sort data.
+- apps/web/lib/demand.ts — Resamples monthly demand into an hourly shape for charts and scenarios.
 - apps/web/components/cards/EnergyDemandCards.tsx — Overview KPI cards.
 - apps/etl-worker — ETL/retraining job scaffolding.
 

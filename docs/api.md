@@ -1,55 +1,58 @@
 # API Design & Contracts
 
-Overview
-- The web app exposes Next.js API routes that proxy to the external R Plumber analytics service when `ANALYTICS_API_URL` is set. If unset, local stubs return realistic development data so the UI remains functional.
+The FluxCast Urban web application proxies the [Ember Energy](https://ember.energy/) datasets through Next.js route handlers. All secrets remain server-side and every handler returns a thin dashboard-friendly representation alongside the original Ember payload.
 
-Authentication
-- None in the stub. If the upstream requires auth, add headers in the route handlers and provide secrets via environment variables.
+## Environment variables
 
-Environment variables
-- `ANALYTICS_API_URL` — Base URL of the R analytics service (e.g., `http://localhost:8000`).
-- `NEXT_PUBLIC_API_BASE_URL` — Optional, for client‑side fetches; server components default to relative routes.
+- `EMBER_BASE` — Ember API base URL (defaults to `https://api.ember-energy.org/v1`).
+- `EMBER_API_KEY` — Ember API key used when proxying upstream requests.
+- `NEXT_PUBLIC_API_BASE_URL` — Optional base URL override for client-side fetches (defaults to same-origin).
 
-Endpoints (web app)
+## Route handlers
 
-1) GET `/api/forecast?district_id=<id>&horizon=<hours>`
-- Description: Returns an hourly forecast with uncertainty intervals.
-- Query params:
-  - `district_id` string|number (required)
-  - `horizon` number in [1..168] (default 24)
-- Response:
-```
-{
-  "district_id": "metro-core",
-  "issued_at": "2025-10-29T12:00:00Z",
-  "horizon": 24,
-  "points": [
-    { "t": "2025-10-29T12:00:00Z", "mean": 1832, "lo80": 1760, "hi80": 1900, "lo95": 1705, "hi95": 1960 }
-  ],
-  "model_version": "stub_v0.1.0"
-}
-```
+The following handlers live under `apps/web/app/api/ember/*`. All responses share the structure `{ raw, thin, ... }` where `raw` is the untouched Ember JSON and `thin` is optimised for UI components. Every handler caches results for 600 seconds and retries transient 429/5xx errors up to three times with exponential backoff.
 
-2) POST `/api/scenario`
-- Description: Submit a scenario for simulation by the analytics backend.
-- Body: JSON, free‑form; forwarded as‑is upstream.
-- Response (stub):
-```
-{ "scenario_id": "stub-abc123", "received": { ... }, "status": "queued", "eta_seconds": 5 }
-```
+### 1. GET `/api/ember/demand`
+- Description: Fetch monthly electricity demand for Sri Lanka (or another entity).
+- Default params: `entity_code=LKA`, `start_date=2015-01`, `is_aggregate_entity=false`, `include_all_dates_value_range=true`.
+- Query params: `entity`, `entity_code`, `start_date`, `end_date`, `is_aggregate_entity`, `include_all_dates_value_range`.
+- Thin view: `[{ date: string, demand_twh: number }]` plus `range` metadata derived from Ember's `include_all_dates_value_range`.
 
-3) GET `/api/models/registry`
-- Description: List model versions/metrics.
-- Response (stub):
-```
-{ "models": [ { "name": "brms_ar", "version": "0.6.2", "metric": { "mape": 6.7, "rmse": 48.2 } } ],
-  "updated_at": "2025-10-29T12:00:00Z" }
-```
+### 2. GET `/api/ember/generation`
+- Description: Fetch monthly electricity generation by series or fuel.
+- Default params: `entity_code=LKA`, `start_date=2015-01`, `is_aggregate_entity=false`, `is_aggregate_series=false`.
+- Optional params: `series`, `fuel`, `end_date`.
+- Thin view: `[{ date, series, generation_twh, share_of_generation_pct? }]`.
 
-4) GET `/api/health`
-- Description: Health check for the web API surface.
-- Response: `{ "status": "ok", "source": "FluxCast Urban stub" }`
+### 3. GET `/api/ember/ci`
+- Description: Fetch monthly carbon intensity (gCO₂ per kWh).
+- Default params: `entity_code=LKA`, `start_date=2015-01`.
+- Thin view: `[{ date, emissions_intensity_gco2_per_kwh }]`.
 
-Upstream (R Plumber) expectations
-- Mirror the above endpoints and shapes where possible.
-- Add authentication and rate‑limit strategy as needed; the web app routes can forward headers and implement backoff.
+### 4. GET `/api/ember/capacity`
+- Description: Fetch monthly installed capacity by technology.
+- Default params: `entity_code=LKA`, `start_date=2016-01`, `series=Solar,Wind`, `is_aggregate_series=false`.
+- Thin view: `[{ date, series, capacity_gw, capacity_w_per_capita? }]`.
+
+### 5. GET `/api/ember/options/[dataset]/[temporal]/[filter]`
+- Description: Proxy Ember's options helper for populating dropdowns (e.g., available entity codes or series).
+- Example: `/api/ember/options/electricity-generation/monthly/series`.
+- Thin view: `{ options: string[] }` sorted alphabetically.
+
+### Error handling
+
+- Missing `EMBER_API_KEY` → `{ error: 'Missing EMBER_API_KEY', status: 500 }`.
+- Upstream `403` → `{ error: 'Invalid Ember API key', status: 403 }`.
+- Upstream `404` → `{ error: 'Endpoint not found', status: 404 }`.
+- Other non-2xx responses surface as `{ error: 'Upstream <status>', status: <status> }` with HTTP 502.
+
+## Ember integration notes
+
+- Base URL: `${EMBER_BASE}` (default `https://api.ember-energy.org/v1`).
+- Auth: `api_key` query parameter appended automatically by the proxy. Keep the key server-side.
+- Timeout: Each upstream fetch aborts after 5 seconds.
+- Retries: 300 ms, 700 ms, and 1500 ms backoff windows on 429/5xx responses.
+- Caching: All read endpoints use `next: { revalidate: 600 }` for ISR.
+- Attribution: All downstream surfaces must retain “Data Source: Ember (CC BY 4.0)”.
+
+These contracts keep the dashboard aligned with Ember's official datasets while providing a stable interface for React components and Playwright/Vitest smoke tests.

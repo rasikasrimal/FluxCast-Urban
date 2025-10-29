@@ -1,10 +1,15 @@
-export default function ScenariosPage() {
+import AppShell from '@/components/layout/AppShell';
+import ScenarioPanel from '@/features/scenarios/ScenarioPanel';
+import { getDemand } from '@/lib/ember';
+import { resampleDemandToHourly } from '@/lib/demand';
+
+export default async function ScenariosPage() {
+  const demand = await getDemand();
+  const baseline = resampleDemandToHourly(demand.thin ?? [], 168, demand.range);
+
   return (
-    <main className="p-6">
-      <h1 className="text-3xl font-semibold">Scenario Simulator</h1>
-      <p className="mt-4 text-base text-muted-foreground">
-        TODO: add baseline vs. scenario comparison charts and controls.
-      </p>
-    </main>
+    <AppShell>
+      <ScenarioPanel baseline={baseline} />
+    </AppShell>
   );
 }

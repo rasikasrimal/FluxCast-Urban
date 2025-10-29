@@ -2,14 +2,14 @@
 
 Prerequisites
 - Node.js 20.9+ and pnpm 9.x
-- Git, a modern browser, and optionally R for the analytics service
+- Git, a modern browser, and Ember API access (obtain an API key from Ember Energy)
 
 Install dependencies
 - From the repo root: `pnpm install`
 
 Configure environment
 - Copy `apps/web/.env.example` to `apps/web/.env.local` and edit values.
-- If you have the analytics backend running, set `ANALYTICS_API_URL` to its base URL.
+- Set `EMBER_API_KEY` to your Ember credential (server-only) and override `EMBER_BASE` if targeting a non-default region.
 
 Run the web app
 - Dev: `pnpm --filter @fluxcast/web dev` (http://localhost:3000)

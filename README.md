@@ -143,25 +143,28 @@ Skeleton or animate-pulse placeholders while streaming.
 
 🔗 API Contracts
 
-All data is proxied through Next.js route handlers:
+All data is proxied through Ember-backed Next.js route handlers:
 
-Endpoint	Method	Description
-/api/forecast?district_id=ID&horizon=H	GET	Get N-hour forecast with intervals
-/api/scenario	POST	Simulate policy or demand interventions
-/api/models/registry	GET	List model versions and metrics
-/api/health	GET	Check API availability
+Endpoint | Method | Description
+---|---|---
+`/api/ember/demand` | GET | Monthly demand for configured entities (default `entity_code=LKA`).
+`/api/ember/generation` | GET | Monthly generation by series or fuel.
+`/api/ember/capacity` | GET | Installed capacity time series by series.
+`/api/ember/ci` | GET | Carbon intensity (gCO₂/kWh) for the entity.
+`/api/ember/options/{dataset}/{temporal}/{filter}` | GET | Enumerate available filter values for dropdowns.
 
 Response format (example):
 
+```
 {
-  "district_id": 12,
-  "issued_at": "2025-10-28T10:00:00Z",
-  "horizon": 72,
-  "points": [
-    { "t": "2025-10-28T11:00:00Z", "mean": 412.4, "lo80": 395.1, "hi80": 430.7 }
+  "raw": { /* Ember JSON */ },
+  "thin": [
+    { "date": "2024-01", "demand_twh": 1.42 },
+    { "date": "2024-02", "demand_twh": 1.38 }
   ],
-  "model_version": "brms_ar_v0.6.2"
+  "range": { "min": 1.12, "max": 1.71 }
 }
+```
 
 🧩 Component Defaults
 Component	Guideline
@@ -194,16 +197,17 @@ Use react-virtual for large district lists.
 
 🧪 Testing
 apps/web/
+  __tests__/ember.routes.test.ts
+  __tests__/ember.client.test.ts
   __tests__/formats.test.ts
-  e2e/overview.spec.ts
-  e2e/scenarios.spec.ts
+  e2e/ember.smoke.spec.ts
 
 
 Test coverage:
 
-Unit tests: helpers and formatters
+Unit tests: demand resampling, route error handling
 
-Visual regression: chart rendering
+Visual regression: chart rendering (manual for now)
 
 Accessibility: axe checks in CI
 

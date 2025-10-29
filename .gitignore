@@ -5,3 +5,5 @@ dist
 .next
 .DS_Store
 coverage
+*.tsbuildinfo
+apps/web/test-results

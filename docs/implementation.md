@@ -10,17 +10,18 @@ Code structure
 
 Key modules
 - `apps/web/components/cards/EnergyDemandCards.tsx` — KPI cards.
-- `apps/web/lib/energy.ts` — Derives KPIs from forecast response.
-- `apps/web/lib/forecast.ts` — Upstream/stub forecast client.
-- `apps/web/app/api/*` — Route handlers for forecast, scenario, models, health.
+- `apps/web/lib/demand.ts` — Resamples Ember monthly demand to hourly for charts.
+- `apps/web/lib/ember.ts` — Client helper for Ember-backed routes.
+- `apps/web/app/api/ember/*` — Route handlers for demand, generation, capacity, carbon intensity, and options.
 
 Important logic
-- KPI derivation computes current MW, delta% vs previous hour, 24h peak/min, and +1h/+3h/+24h forecasts from hourly points.
-- Forecast client returns upstream data when `ANALYTICS_API_URL` is set; otherwise generates a realistic sinusoid with noise.
+- KPI derivation computes monthly demand variance, YoY fuel growth counts, and latest data currency from Ember payloads.
+- Demand resampler shapes monthly data into a smooth hourly curve for the forecast bands and scenario simulator.
 
 Configuration & env
 - `apps/web/.env.local` — local environment; see `.env.example`.
-- `ANALYTICS_API_URL` — upstream R API base.
+- `EMBER_API_KEY` — Ember API key (server-only).
+- `EMBER_BASE` — optional Ember base URL override.
 - `NEXT_PUBLIC_API_BASE_URL` — optional client base for API (often `/api`).
 - `NEXT_PUBLIC_MAPBOX_TOKEN` — maps.
 
