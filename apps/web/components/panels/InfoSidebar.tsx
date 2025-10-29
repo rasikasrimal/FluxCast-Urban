@@ -128,47 +128,47 @@ export default function InfoSidebar({ totalEnergy, meanEnergy, selected }: InfoS
   }, [features, meanEnergy, selected, totalEnergy]);
 
   return (
-    <aside className="flex h-full flex-col gap-4 rounded-3xl border border-muted bg-gradient-to-b from-white/90 via-white/60 to-white/90 p-6 shadow-sm transition-colors duration-300 dark:border-slate-700 dark:from-slate-900 dark:via-slate-900/80 dark:to-slate-900">
+    <aside className="flex h-full flex-col gap-4 rounded-3xl border border-white/10 bg-[#0A0A0A] p-6 text-white shadow-[0_0_20px_rgba(59,130,246,0.08)]">
       {!selected ? (
-        <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center text-sm text-slate-500 dark:text-slate-400">
-          <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-medium uppercase tracking-[0.18em] text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+        <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center text-sm text-gray-400">
+          <span className="rounded-full bg-white/10 px-3 py-1 text-xs font-medium uppercase tracking-[0.18em] text-white">
             Select a district
           </span>
-          <p className="max-w-[16rem] text-xs">Click a district on the map to reveal detailed metrics, rank, and a recent demand trend.</p>
+          <p className="max-w-[16rem] text-xs text-gray-500">Click a district on the map to reveal detailed metrics, rank, and a recent demand trend.</p>
         </div>
       ) : (
         <div className="flex flex-1 flex-col gap-5">
           <header className="flex flex-col gap-2">
             <div className="flex items-center gap-2">
-              <span className="rounded-full bg-sky-100 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.22em] text-sky-700 dark:bg-sky-500/10 dark:text-sky-300">
+              <span className="rounded-full border border-[#38BDF8]/30 bg-[#38BDF8]/15 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.22em] text-[#38BDF8]">
                 {selected.properties.shapeISO}
               </span>
               {summary ? (
-                <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-medium uppercase tracking-[0.18em] text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                <span className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-medium uppercase tracking-[0.18em] text-gray-300">
                   Rank #{summary.rank}
                 </span>
               ) : null}
             </div>
-            <h3 className="text-xl font-semibold text-slate-900 transition-colors duration-300 dark:text-slate-50">
+            <h3 className="text-xl font-semibold text-white">
               {selected.properties.shapeName}
             </h3>
-            <p className="text-xs text-slate-500 transition-colors duration-300 dark:text-slate-400">
+            <p className="text-xs text-gray-400">
               Synthetic electricity demand from GeoBoundaries ADM2 dataset.
             </p>
           </header>
 
-          <div className="flex flex-col gap-3 rounded-2xl border border-muted/70 bg-white/70 p-4 text-sm transition-colors duration-300 dark:border-slate-700/80 dark:bg-slate-900/60">
+          <div className="flex flex-col gap-3 rounded-2xl border border-white/10 bg-black/40 p-4 text-sm text-white">
             <div className="flex items-center justify-between">
-              <span className="text-xs uppercase tracking-[0.18em] text-slate-500 dark:text-slate-400">Energy</span>
-              <span className="text-lg font-semibold text-slate-900 dark:text-slate-50">{formatTWh(selected.properties.energy_twh)}</span>
+              <span className="text-xs uppercase tracking-[0.18em] text-gray-400">Energy</span>
+              <span className="text-lg font-semibold text-[#6FDA44]">{formatTWh(selected.properties.energy_twh)}</span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-xs uppercase tracking-[0.18em] text-slate-500 dark:text-slate-400">Share of total</span>
-              <span className="text-sm font-medium text-slate-900 dark:text-slate-100">{summary ? formatPercent(summary.share) : '—'}</span>
+              <span className="text-xs uppercase tracking-[0.18em] text-gray-400">Share of total</span>
+              <span className="text-sm font-medium text-white">{summary ? formatPercent(summary.share) : 'N/A'}</span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-xs uppercase tracking-[0.18em] text-slate-500 dark:text-slate-400">Latest point</span>
-              <span className="text-sm font-medium text-slate-900 dark:text-slate-100">{summary ? formatTWh(summary.last) : '—'}</span>
+              <span className="text-xs uppercase tracking-[0.18em] text-gray-400">Latest point</span>
+              <span className="text-sm font-medium text-white">{summary ? formatTWh(summary.last) : 'N/A'}</span>
             </div>
             {summary ? (
               <div className="flex flex-wrap gap-2">
