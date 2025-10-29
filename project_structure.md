@@ -1,14 +1,14 @@
 ~~~
 fluxcast-urban/
 ├── apps/
-│   ├── web/                         # Next.js 15 + TS + Tailwind + shadcn
+│   ├── web/                         # Next.js 14 + TS + Tailwind + shadcn
 │   │   ├── app/                     # App Router pages and route handlers
 │   │   ├── components/              # UI and data viz (Plotly, Mapbox)
 │   │   ├── features/                # dashboard, districts, scenarios, models
 │   │   ├── lib/                     # api client, sockets, utils
 │   │   ├── styles/
 │   │   ├── public/
-│   │   ├── next.config.ts
+│   │   ├── next.config.mjs
 │   │   ├── tailwind.config.ts
 │   │   ├── postcss.config.js
 │   │   └── package.json
