@@ -24,7 +24,7 @@ This app communicates with the **R Plumber analytics API** for model scoring, ca
 | Framework | **Next.js 16 (TypeScript)** | App Router + Server Actions |
 | UI Framework | **Tailwind CSS 3** + **shadcn/ui** + **Radix Primitives** | Modern, accessible UI |
 | Charts | **Plotly.js** / **D3.js** | Forecast bands, uncertainty plots |
-| Maps | **Mapbox GL JS** | District-level spatial overlays |
+| Maps | **D3.js** | SVG choropleth overlays |
 | State | **Zustand 5** | Lightweight reactive stores |
 | Animation | **Framer Motion** | Subtle motion feedback |
 | Icons | **Lucide** | Unified iconography |
@@ -52,23 +52,18 @@ apps/web/
     models/page.tsx              # Model registry and performance
     api/health/route.ts          # API proxy
   components/
-    charts/ForecastBands.tsx
     charts/LoadHeatmap.tsx
-    maps/DistrictMap.tsx
     ui/...
   features/
     overview/
     districts/
     scenarios/
     models/
-  lib/
-    api-client.ts                # Typed fetchers (R API → Next proxy)
-    sockets.ts                   # WebSocket client
-    mapbox.ts                    # Map configuration
+    lib/
     formats.ts                   # Number, unit, and date utilities
+    types.ts                     # GeoJSON type helpers
   stores/
-    useForecastStore.ts
-    useScenarioStore.ts
+    district-data.tsx            # GeoJSON fetch + synthetic energy context
   styles/
     globals.css
   public/
@@ -141,28 +136,30 @@ WebSocket feed for nowcasts.
 
 Skeleton or animate-pulse placeholders while streaming.
 
-🔗 API Contracts
+🔗 Data Contracts
 
-All data is proxied through Ember-backed Next.js route handlers:
+The application consumes a single static dataset derived from [GeoBoundaries](https://www.geoboundaries.org/) and exposed via an internal route:
 
 Endpoint | Method | Description
 ---|---|---
-`/api/ember/demand` | GET | Monthly demand for configured entities (default `entity_code=LKA`).
-`/api/ember/generation` | GET | Monthly generation by series or fuel.
-`/api/ember/capacity` | GET | Installed capacity time series by series.
-`/api/ember/ci` | GET | Carbon intensity (gCO₂/kWh) for the entity.
-`/api/ember/options/{dataset}/{temporal}/{filter}` | GET | Enumerate available filter values for dropdowns.
+`/api/districts` | GET | Serves `public/data/lka_districts.geojson` containing Sri Lanka ADM2 polygons. The client assigns deterministic synthetic energy demand values to each district for visualisation.
 
 Response format (example):
 
 ```
 {
-  "raw": { /* Ember JSON */ },
-  "thin": [
-    { "date": "2024-01", "demand_twh": 1.42 },
-    { "date": "2024-02", "demand_twh": 1.38 }
-  ],
-  "range": { "min": 1.12, "max": 1.71 }
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "shapeName": "Colombo",
+        "shapeISO": "LK-11",
+        "energy_twh": 4.18
+      },
+      "geometry": { "type": "MultiPolygon", "coordinates": [...] }
+    }
+  ]
 }
 ```
 
@@ -197,15 +194,11 @@ Use react-virtual for large district lists.
 
 🧪 Testing
 apps/web/
-  __tests__/ember.routes.test.ts
-  __tests__/ember.client.test.ts
   __tests__/formats.test.ts
-  e2e/ember.smoke.spec.ts
-
 
 Test coverage:
 
-Unit tests: demand resampling, route error handling
+Unit tests: formatting helpers (extend with geo-data utilities as new behaviour emerges)
 
 Visual regression: chart rendering (manual for now)
 

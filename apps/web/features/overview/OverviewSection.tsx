@@ -1,68 +1,123 @@
 'use client';
 
-import { useMemo, useState } from 'react';
-import ForecastBands from '@/components/charts/ForecastBands';
+import { useMemo } from 'react';
 import LoadHeatmap from '@/components/charts/LoadHeatmap';
-import ScenarioPanel from '@/features/scenarios/ScenarioPanel';
-import type { DistrictGeoJSONFeature, EmberDemandPoint, ForecastPoint } from '@/lib/types';
-import { resampleDemandToHourly } from '@/lib/demand';
+import { formatPercent, formatTWh } from '@/lib/formats';
+import type { DistrictEnergyFeature } from '@/lib/types';
+import { useDistrictData } from '@/stores/district-data';
 
-const HORIZON_OPTIONS = [24, 48, 72, 168] as const;
-
-type OverviewSectionProps = {
-  demand: EmberDemandPoint[];
-  demandRange?: { min?: number; max?: number };
-  districts: DistrictGeoJSONFeature[];
+type SummaryCardProps = {
+  label: string;
+  value: string;
+  helper?: string;
 };
 
-export function OverviewSection({ demand, demandRange, districts }: OverviewSectionProps) {
-  const [horizon, setHorizon] = useState<number>(72);
+function SummaryCard({ label, value, helper }: SummaryCardProps) {
+  return (
+    <div className="flex flex-col gap-2 rounded-lg border border-slate-200 bg-white p-4">
+      <span className="text-xs font-medium uppercase tracking-wide text-slate-500">{label}</span>
+      <span className="text-2xl font-semibold tabular-nums text-slate-900">{value}</span>
+      {helper ? <span className="text-xs text-slate-500">{helper}</span> : null}
+    </div>
+  );
+}
 
-  const forecastPoints = useMemo(() => resampleDemandToHourly(demand, horizon, demandRange), [demand, demandRange, horizon]);
-  const issuedAt = demand.at(-1)?.date ? `${demand.at(-1)!.date}-01T00:00:00Z` : new Date().toISOString();
+function computeShare(top: DistrictEnergyFeature | undefined, total: number): string {
+  if (!top || total === 0) {
+    return '—';
+  }
+  const share = (top.properties.energy_twh / total) * 100;
+  return formatPercent(share);
+}
+
+export default function OverviewSection() {
+  const { features, isLoading, error, refresh } = useDistrictData();
+
+  const { totalEnergy, meanEnergy, topDistrict, bottomDistrict } = useMemo(() => {
+    if (features.length === 0) {
+      return {
+        totalEnergy: 0,
+        meanEnergy: 0,
+        topDistrict: undefined,
+        bottomDistrict: undefined,
+      } as {
+        totalEnergy: number;
+        meanEnergy: number;
+        topDistrict?: DistrictEnergyFeature;
+        bottomDistrict?: DistrictEnergyFeature;
+      };
+    }
+    const total = features.reduce((sum, feature) => sum + feature.properties.energy_twh, 0);
+    const mean = total / features.length;
+    const sorted = [...features].sort((a, b) => b.properties.energy_twh - a.properties.energy_twh);
+    return {
+      totalEnergy: total,
+      meanEnergy: mean,
+      topDistrict: sorted[0],
+      bottomDistrict: sorted.at(-1),
+    };
+  }, [features]);
+
+  if (error) {
+    return (
+      <section className="flex flex-col gap-4 rounded-lg border border-rose-200 bg-rose-50 p-6 text-rose-700">
+        <header className="flex flex-col gap-1">
+          <h2 className="text-lg font-semibold">District energy overview</h2>
+          <p className="text-xs">Unable to load GeoBoundaries dataset: {error}</p>
+        </header>
+        <button
+          type="button"
+          onClick={refresh}
+          className="inline-flex w-fit items-center justify-center rounded-full border border-rose-600 px-4 py-2 text-xs font-medium text-rose-700 transition hover:bg-rose-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
+        >
+          Retry loading data
+        </button>
+      </section>
+    );
+  }
 
   return (
     <section className="flex flex-col gap-6">
-      <div className="flex flex-col gap-3 rounded-lg border border-slate-200 bg-white p-4">
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <h2 className="text-lg font-semibold text-slate-900">Demand outlook</h2>
-            <p className="text-xs text-slate-500">Resampled from Ember monthly demand • Issued {demand.at(-1)?.date ?? 'n/a'}</p>
-          </div>
-          <fieldset className="flex items-center gap-2" aria-label="Select demand horizon">
-            {HORIZON_OPTIONS.map((option) => (
-              <button
-                key={option}
-                type="button"
-                onClick={() => setHorizon(option)}
-                className={`rounded-full border px-3 py-1 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 ${
-                  horizon === option
-                    ? 'border-sky-500 bg-sky-50 text-sky-700'
-                    : 'border-slate-300 bg-white text-slate-600 hover:border-slate-400'
-                }`}
-              >
-                {option}h
-              </button>
-            ))}
-          </fieldset>
-        </div>
-        <div className="min-h-[360px]">
-          <ForecastBands data={forecastPoints} issuedAt={issuedAt} modelVersion="Ember monthly" horizonHours={horizon} />
-        </div>
+      <header className="flex flex-col gap-1">
+        <h2 className="text-lg font-semibold text-slate-900">Sri Lanka District Energy Overview</h2>
+        <p className="text-xs text-slate-500">Sourced from GeoBoundaries ADM2 dataset with synthetic energy estimates.</p>
+      </header>
+
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
+        <SummaryCard
+          label="Total estimated use"
+          value={features.length ? formatTWh(totalEnergy) : 'Loading…'}
+          helper="Sum of all district values"
+        />
+        <SummaryCard
+          label="Average per district"
+          value={features.length ? formatTWh(meanEnergy) : 'Loading…'}
+          helper="Arithmetic mean"
+        />
+        <SummaryCard
+          label="Top district share"
+          value={features.length ? computeShare(topDistrict, totalEnergy) : 'Loading…'}
+          helper={topDistrict ? topDistrict.properties.shapeName : undefined}
+        />
+        <SummaryCard
+          label="Lowest district"
+          value={bottomDistrict ? formatTWh(bottomDistrict.properties.energy_twh) : features.length ? '—' : 'Loading…'}
+          helper={bottomDistrict ? bottomDistrict.properties.shapeName : undefined}
+        />
       </div>
 
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
-        <div className="rounded-lg border border-slate-200 bg-white p-4">
-          <h3 className="text-base font-semibold text-slate-900">District Heatmap</h3>
-          <p className="text-xs text-slate-500">Hover a district to inspect load and YoY deltas.</p>
-          <div className="mt-4">
-            <LoadHeatmap features={districts} />
+      <div className="rounded-lg border border-slate-200 bg-white p-4">
+        <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <h3 className="text-base font-semibold text-slate-900">Choropleth map</h3>
+            <p className="text-xs text-slate-500">Hover a district to inspect estimated energy demand.</p>
           </div>
+          {isLoading ? <span className="text-xs text-slate-500">Loading GeoJSON…</span> : null}
         </div>
-        <ScenarioPanel baseline={forecastPoints} />
+        <div className="mt-4">
+          <LoadHeatmap features={features} />
+        </div>
       </div>
     </section>
   );
 }
-
-export default OverviewSection;

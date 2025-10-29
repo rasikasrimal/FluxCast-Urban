@@ -1,45 +1,53 @@
 import type { EmberDemandPoint, ForecastPoint } from './types';
 
-function monthHours(isoMonth: string): number {
-  const [yearStr, monthStr] = isoMonth.split('-');
-  const year = Number(yearStr);
-  const month = Number(monthStr);
-  if (Number.isNaN(year) || Number.isNaN(month)) {
-    return 720;
+function monthHours(dateString: string): number {
+  const [year, month] = dateString.split('-');
+  const parsedYear = Number(year);
+  const parsedMonth = Number(month);
+  if (Number.isNaN(parsedYear) || Number.isNaN(parsedMonth)) {
+    return 720; // fallback
   }
-  const days = new Date(year, month, 0).getDate();
+  const days = new Date(parsedYear, parsedMonth, 0).getDate();
   return days * 24;
+}
+
+function toAverageMw(point: EmberDemandPoint | undefined): number {
+  if (!point) return 0;
+  const hours = monthHours(point.date.slice(0, 7));
+  return (point.demand_twh * 1_000_000) / hours;
 }
 
 export function resampleDemandToHourly(
   series: EmberDemandPoint[],
   hours: number,
-  range?: { min?: number; max?: number },
 ): ForecastPoint[] {
-  if (!series.length) return [];
+  if (!Array.isArray(series) || series.length === 0 || hours <= 0) {
+    return [];
+  }
+
   const sorted = [...series].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
   const latest = sorted.at(-1)!;
   const previous = sorted.at(-2) ?? latest;
-  const hoursInMonth = monthHours(latest.date);
-  const latestMw = (latest.demand_twh * 1_000_000) / hoursInMonth;
-  const previousMw = (previous.demand_twh * 1_000_000) / hoursInMonth;
-  const slope = (latestMw - previousMw) / Math.max(hoursInMonth, 1);
-  const rangeMin = typeof range?.min === 'number' ? (range.min * 1_000_000) / hoursInMonth : undefined;
-  const rangeMax = typeof range?.max === 'number' ? (range.max * 1_000_000) / hoursInMonth : undefined;
-  const start = new Date();
 
+  const currentMw = toAverageMw(latest);
+  const previousMw = toAverageMw(previous) || currentMw;
+  const slope = (currentMw - previousMw) / Math.max(monthHours(latest.date.slice(0, 7)), 1);
+
+  const start = new Date();
   const points: ForecastPoint[] = [];
-  for (let i = 0; i < hours; i += 1) {
-    const diurnal = Math.sin(((i % 24) / 24) * Math.PI * 2) * latestMw * 0.08;
-    const trend = slope * i;
-    const mean = Math.max(0, latestMw + diurnal + trend);
-    const lo80 = Math.max(rangeMin ?? mean * 0.85, mean * 0.9);
-    const hi80 = Math.min(rangeMax ?? mean * 1.15, mean * 1.1);
-    const lo95 = Math.max(rangeMin ?? mean * 0.75, mean * 0.85);
-    const hi95 = Math.min(rangeMax ?? mean * 1.25, mean * 1.15);
-    const timestamp = new Date(start.getTime() + i * 3600_000).toISOString();
+
+  for (let index = 0; index < hours; index += 1) {
+    const timestamp = new Date(start.getTime() + index * 3600 * 1000);
+    const diurnal = Math.sin(((index % 24) / 24) * Math.PI * 2) * currentMw * 0.08;
+    const trend = slope * index;
+    const mean = Math.max(0, currentMw + diurnal + trend);
+    const lo80 = mean * 0.92;
+    const hi80 = mean * 1.08;
+    const lo95 = mean * 0.85;
+    const hi95 = mean * 1.15;
+
     points.push({
-      t: timestamp,
+      t: timestamp.toISOString(),
       mean: Number(mean.toFixed(2)),
       lo80: Number(lo80.toFixed(2)),
       hi80: Number(hi80.toFixed(2)),
@@ -47,5 +55,6 @@ export function resampleDemandToHourly(
       hi95: Number(hi95.toFixed(2)),
     });
   }
+
   return points;
 }

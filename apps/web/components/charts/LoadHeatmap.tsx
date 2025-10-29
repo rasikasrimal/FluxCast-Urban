@@ -1,132 +1,98 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
-import type { GeoJSONSource, Map } from 'mapbox-gl';
-import DistrictMap from '@/components/maps/DistrictMap';
-import { formatMegawatts, formatPercent } from '@/lib/formats';
-import type { DistrictGeoJSONFeature } from '@/lib/types';
+import { useMemo, useRef, useState } from 'react';
+import { geoMercator, geoPath, scaleLinear } from 'd3';
+import type { DistrictEnergyFeature } from '@/lib/types';
+import { formatTWh } from '@/lib/formats';
 
 type LoadHeatmapProps = {
-  features: DistrictGeoJSONFeature[];
+  features: DistrictEnergyFeature[];
 };
 
-function computeColor(value: number, domain: [number, number]) {
-  const [min, max] = domain;
-  if (max === min) return 'rgba(59, 130, 246, 0.45)';
-  const ratio = Math.max(0, Math.min(1, (value - min) / (max - min)));
-  const start = [56, 189, 248];
-  const end = [14, 116, 144];
-  const rgb = start.map((channel, index) => Math.round(channel + (end[index] - channel) * ratio)) as [number, number, number];
-  return `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, 0.6)`;
-}
-
 export function LoadHeatmap({ features }: LoadHeatmapProps) {
-  const mapRef = useRef<Map | null>(null);
-  const [hover, setHover] = useState<{ x: number; y: number; feature: DistrictGeoJSONFeature | null }>({
-    x: 0,
-    y: 0,
-    feature: null,
-  });
+  const svgRef = useRef<SVGSVGElement | null>(null);
+  const [hover, setHover] = useState<{ x: number; y: number; feature: DistrictEnergyFeature } | null>(null);
 
-  const { colored, domain } = useMemo(() => {
+  const collection = useMemo(() => ({ type: 'FeatureCollection' as const, features }), [features]);
+
+  const projection = useMemo(() => {
+    const proj = geoMercator();
+    if (features.length > 0) {
+      proj.fitSize([720, 480], collection as any);
+    } else {
+      proj.center([80.7718, 7.8731]).scale(5000);
+    }
+    return proj;
+  }, [collection, features]);
+
+  const path = useMemo(() => geoPath(projection), [projection]);
+
+  const colorScale = useMemo(() => {
     if (features.length === 0) {
-      return {
-        colored: { type: 'FeatureCollection' as const, features: [] },
-        domain: [0, 1] as [number, number],
-      };
+      return () => '#bae6fd';
     }
-    const values = features.map((feature) => feature.properties.load_mw);
-    const bounds: [number, number] = [Math.min(...values), Math.max(...values)];
-    const enriched = {
-      type: 'FeatureCollection' as const,
-      features: features.map((feature) => ({
-        ...feature,
-        properties: {
-          ...feature.properties,
-          fillColor: computeColor(feature.properties.load_mw, bounds),
-        },
-      })),
-    };
-    return { colored: enriched, domain: bounds };
+    const values = features.map((feature) => feature.properties.energy_twh);
+    const min = Math.min(...values);
+    const max = Math.max(...values);
+    if (min === max) {
+      return () => 'rgba(14, 116, 144, 0.7)';
+    }
+    return scaleLinear<string>().domain([min, max]).range(['#bae6fd', '#0c4a6e']);
   }, [features]);
-
-  const handleReady = (map: Map) => {
-    mapRef.current = map;
-    if (map.getSource('districts')) {
-      map.removeLayer('district-borders');
-      map.removeLayer('district-fills');
-      map.removeSource('districts');
-    }
-
-    map.addSource('districts', {
-      type: 'geojson',
-      data: colored,
-    });
-
-    map.addLayer({
-      id: 'district-fills',
-      type: 'fill',
-      source: 'districts',
-      paint: {
-        'fill-color': ['case', ['has', 'fillColor'], ['to-color', ['get', 'fillColor']], 'rgba(56, 189, 248, 0.4)'],
-        'fill-opacity': 0.8,
-      },
-    });
-
-    map.addLayer({
-      id: 'district-borders',
-      type: 'line',
-      source: 'districts',
-      paint: {
-        'line-width': 0.75,
-        'line-color': '#0f172a',
-        'line-opacity': 0.35,
-      },
-    });
-
-    map.on('mousemove', 'district-fills', (event) => {
-      map.getCanvas().style.cursor = 'pointer';
-      const feature = event.features?.[0] as DistrictGeoJSONFeature | undefined;
-      if (feature) {
-        setHover({ x: event.point.x, y: event.point.y, feature });
-      }
-    });
-
-    map.on('mouseleave', 'district-fills', () => {
-      map.getCanvas().style.cursor = '';
-      setHover((state) => ({ ...state, feature: null }));
-    });
-  };
-
-  useEffect(() => {
-    const map = mapRef.current;
-    if (!map) return;
-    const source = map.getSource('districts') as GeoJSONSource | undefined;
-    if (source) {
-      source.setData(colored as any);
-    }
-  }, [colored]);
 
   return (
     <div className="relative">
-      <DistrictMap
-        className="h-[360px]"
-        onReady={handleReady}
-        fallback={<span className="text-sm text-slate-500">Mapbox token required for heatmap.</span>}
-      />
-      {hover.feature ? (
+      <svg
+        ref={svgRef}
+        viewBox="0 0 720 480"
+        className="h-[360px] w-full rounded-lg border border-slate-200 bg-white"
+        role="img"
+        aria-label="Sri Lanka district energy map"
+        onMouseLeave={() => setHover(null)}
+      >
+        <g>
+          {features.map((feature) => {
+            const d = path(feature as any);
+            if (!d) return null;
+            return (
+              <path
+                key={feature.properties.shapeISO}
+                d={d}
+                fill={colorScale(feature.properties.energy_twh)}
+                stroke="#0f172a"
+                strokeWidth={0.5}
+                opacity={0.85}
+                onMouseMove={(event) => {
+                  if (!svgRef.current) return;
+                  const bounds = svgRef.current.getBoundingClientRect();
+                  setHover({
+                    feature,
+                    x: event.clientX - bounds.left + 12,
+                    y: event.clientY - bounds.top + 12,
+                  });
+                }}
+                onFocus={(event) => {
+                  if (!svgRef.current) return;
+                  const bounds = svgRef.current.getBoundingClientRect();
+                  setHover({
+                    feature,
+                    x: bounds.width / 2,
+                    y: bounds.height / 2,
+                  });
+                }}
+                tabIndex={0}
+              />
+            );
+          })}
+        </g>
+      </svg>
+      {hover ? (
         <div
-          className="pointer-events-none absolute z-10 min-w-[200px] rounded-md border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700 shadow-none"
-          style={{ left: hover.x + 12, top: hover.y + 12 }}
-          role="status"
-          aria-live="polite"
+          className="pointer-events-none absolute z-10 min-w-[220px] rounded-md border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700 shadow-lg"
+          style={{ left: hover.x, top: hover.y }}
         >
-          <div className="font-semibold text-slate-900">{hover.feature.properties.name}</div>
-          <div className="mt-1 flex flex-col gap-1">
-            <span>Current: {formatMegawatts(hover.feature.properties.load_mw)}</span>
-            <span>Next hour: {formatMegawatts(hover.feature.properties.next_hour_mw)}</span>
-            <span>Error: {formatPercent(hover.feature.properties.error_pct)}</span>
-          </div>
+          <div className="font-semibold text-slate-900">District: {hover.feature.properties.shapeName}</div>
+          <div className="mt-1">Estimated Energy Use: {formatTWh(hover.feature.properties.energy_twh)}</div>
         </div>
       ) : null}
     </div>

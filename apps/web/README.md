@@ -1,6 +1,6 @@
 # FluxCast Urban Web
 
-FluxCast Urban is a Next.js 16 dashboard that surfaces energy demand intelligence for city operators. The Ember Energy API provides monthly demand, generation, capacity, and carbon intensity data that the app reshapes into live KPIs, a resampled forecast band chart, a district heatmap, scenario controls, and capacity trend tables.
+FluxCast Urban is a Next.js 16 dashboard that surfaces energy demand intelligence for city operators. The dashboard now sources its geography from the GeoBoundaries Sri Lanka ADM2 dataset and generates synthetic energy demand estimates for visualisation across the overview, district explorer, scenario simulator, and distribution analysis pages.
 
 ## Getting started
 
@@ -10,34 +10,11 @@ pnpm install
 pnpm dev
 ```
 
-The development server boots at http://localhost:3000. Stubbed data is served automatically when Ember credentials are not configured.
+The development server boots at http://localhost:3000. District geometry and synthetic demand are fetched from `/api/districts`, which reads the cached GeoJSON in `public/data`.
 
-### Environment variables
+### Data source
 
-Copy `.env.example` to `.env.local` and populate values as required:
-
-- `EMBER_BASE` — Ember API base URL (defaults to `https://api.ember-energy.org/v1`).
-- `EMBER_API_KEY` — Ember API key (required for live data).
-- `NEXT_PUBLIC_API_BASE_URL` — explicit API base for client-side fetches (defaults to same-origin).
-- `NEXT_PUBLIC_MAPBOX_TOKEN` — Mapbox access token for the district heatmap.
-- `NEXT_PUBLIC_WS_URL` — WebSocket endpoint for realtime nowcast ticks.
-
-### Ember API quickstart
-
-```bash
-cp apps/web/.env.example apps/web/.env.local
-echo "EMBER_API_KEY=your_key" >> apps/web/.env.local
-```
-
-Validate the proxy by calling the local route handler (the server appends the key for you):
-
-```bash
-curl "http://localhost:3000/api/ember/demand?entity_code=LKA&start_date=2020-01"
-```
-
-Responses include both the raw Ember payload and a thin series tailored for dashboard visualisations.
-
-> Data Source: Ember (CC BY 4.0)
+The `/api/districts` route serves `public/data/lka_districts.geojson` directly. The client fetches this resource on initial page load, assigns deterministic synthetic energy values to each district, and stores them in context for reuse across charts, tables, and simulations. No external API keys are required.
 
 ### Testing
 
