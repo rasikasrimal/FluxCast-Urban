@@ -60,7 +60,7 @@ export async function fetchFromEmber(
           accept: 'application/json',
           ...(init?.headers ?? {}),
         },
-        next: { revalidate: 600 },
+        cache: 'no-store',
       });
 
       clearTimeout(timeout);

@@ -53,57 +53,6 @@ type OptionsParams = Partial<QueryParams>;
 
 const isServer = typeof window === 'undefined';
 
-function hasEmberKey(): boolean {
-  return !!process.env.EMBER_API_KEY;
-}
-
-function stubDemandSeries(): EmberDemandPoint[] {
-  const base = [
-    1.12, 1.08, 1.15, 1.18, 1.24, 1.29,
-    1.31, 1.28, 1.22, 1.19, 1.16, 1.20,
-  ];
-  const year = 2024;
-  return base.map((value, index) => {
-    const month = (index + 1).toString().padStart(2, '0');
-    return { date: `${year}-${month}`, demand_twh: Number(value.toFixed(3)) };
-  });
-}
-
-function stubGenerationSeries(): EmberGenerationPoint[] {
-  return [
-    { date: '2024-01', series: 'Solar', generation_twh: 0.38, share_of_generation_pct: 12.4 },
-    { date: '2024-01', series: 'Wind', generation_twh: 0.22, share_of_generation_pct: 7.1 },
-    { date: '2024-02', series: 'Solar', generation_twh: 0.41, share_of_generation_pct: 13.1 },
-    { date: '2024-02', series: 'Wind', generation_twh: 0.25, share_of_generation_pct: 8.2 },
-  ];
-}
-
-function stubCapacitySeries(): EmberCapacityPoint[] {
-  return [
-    { date: '2024-01', series: 'Solar', capacity_gw: 1.8, capacity_w_per_capita: 82 },
-    { date: '2024-01', series: 'Wind', capacity_gw: 1.1, capacity_w_per_capita: 52 },
-    { date: '2024-02', series: 'Solar', capacity_gw: 1.82, capacity_w_per_capita: 83 },
-  ];
-}
-
-function stubCISeries(): EmberCIPoint[] {
-  return [
-    { date: '2024-01', emissions_intensity_gco2_per_kwh: 482 },
-    { date: '2024-02', emissions_intensity_gco2_per_kwh: 475 },
-    { date: '2024-03', emissions_intensity_gco2_per_kwh: 469 },
-  ];
-}
-
-function stubOptions(filter: string): string[] {
-  if (filter === 'series') {
-    return ['Solar', 'Wind', 'Hydro'];
-  }
-  if (filter === 'fuel') {
-    return ['Renewables', 'Thermal'];
-  }
-  return ['LKA', 'MEA'];
-}
-
 function resolveBaseUrl() {
   if (typeof window !== 'undefined') {
     return process.env.NEXT_PUBLIC_API_BASE_URL ?? '';
@@ -160,31 +109,16 @@ async function fetchFromEmber(path: string, params: Record<string, string | unde
 
 async function readEmberJSON(path: string, params: Record<string, string | undefined>) {
   try {
-    if (!hasEmberKey()) {
-      throw new Error('EMBER_STUB_FALLBACK');
-    }
     const response = await fetchFromEmber(path, params);
     if (!response.ok) {
-      if (response.status === 404) {
-        return null;
-      }
       const text = await response.text();
       throw new Error(text || `Ember API ${response.status}`);
     }
     return await response.json();
   } catch (error) {
-    if ((error as Error).message === 'EMBER_STUB_FALLBACK') {
-      return null;
-    }
     if (error instanceof Response) {
-      if (error.status === 404) {
-        return null;
-      }
       const text = await error.text();
       throw new Error(text || `Ember API ${error.status}`);
-    }
-    if (error instanceof Error && error.name === 'AbortError') {
-      return null;
     }
     throw error;
   }
@@ -234,17 +168,15 @@ async function getDemandDirect(params: DemandParams): Promise<EmberDemandPayload
     include_all_dates_value_range: params.include_all_dates_value_range,
   };
   const json = await readEmberJSON('/electricity-demand/monthly', query);
-  const rows = Array.isArray(json?.data) ? json.data : json ? [] : stubDemandSeries();
-  const thinSource = json ? rows : stubDemandSeries();
+  const rows = Array.isArray(json?.data) ? json.data : [];
   const thin = rows
     .filter((row: any) => row && typeof row.demand_twh === 'number' && typeof row.date === 'string')
     .map((row: any) => ({
       date: row.date,
       demand_twh: row.demand_twh as number,
     }));
-  const thinFinal = json ? thin : thinSource;
-  const range = json ? extractDemandRange(json) : { min: 0.9, max: 1.4 };
-  return { raw: json ?? { source: 'stub' }, thin: thinFinal, range };
+  const range = extractDemandRange(json);
+  return { raw: json, thin, range };
 }
 
 async function getGenerationDirect(params: GenerationParams): Promise<EmberGenerationPayload> {
@@ -259,7 +191,7 @@ async function getGenerationDirect(params: GenerationParams): Promise<EmberGener
     fuel: params.fuel,
   };
   const json = await readEmberJSON('/electricity-generation/monthly', query);
-  const rows = Array.isArray(json?.data) ? json.data : json ? [] : stubGenerationSeries();
+  const rows = Array.isArray(json?.data) ? json.data : [];
   const thin = rows
     .filter(
       (row: any) =>
@@ -272,7 +204,7 @@ async function getGenerationDirect(params: GenerationParams): Promise<EmberGener
       share_of_generation_pct:
         typeof row.share_of_generation_pct === 'number' ? (row.share_of_generation_pct as number) : undefined,
     }));
-  return { raw: json ?? { source: 'stub' }, thin: json ? thin : stubGenerationSeries() };
+  return { raw: json, thin };
 }
 
 async function getCapacityDirect(params: CapacityParams): Promise<EmberCapacityPayload> {
@@ -286,7 +218,7 @@ async function getCapacityDirect(params: CapacityParams): Promise<EmberCapacityP
     is_aggregate_series: params.is_aggregate_series,
   };
   const json = await readEmberJSON('/installed-capacity/monthly', query);
-  const rows = Array.isArray(json?.data) ? json.data : json ? [] : stubCapacitySeries();
+  const rows = Array.isArray(json?.data) ? json.data : [];
   const thin = rows
     .filter(
       (row: any) =>
@@ -299,7 +231,7 @@ async function getCapacityDirect(params: CapacityParams): Promise<EmberCapacityP
       capacity_w_per_capita:
         typeof row.capacity_w_per_capita === 'number' ? (row.capacity_w_per_capita as number) : undefined,
     }));
-  return { raw: json ?? { source: 'stub' }, thin: json ? thin : stubCapacitySeries() };
+  return { raw: json, thin };
 }
 
 async function getCIDirect(params: CIParams): Promise<EmberCIPayload> {
@@ -310,14 +242,14 @@ async function getCIDirect(params: CIParams): Promise<EmberCIPayload> {
     end_date: params.end_date,
   };
   const json = await readEmberJSON('/electricity-carbon-intensity/monthly', query);
-  const rows = Array.isArray(json?.data) ? json.data : json ? [] : stubCISeries();
+  const rows = Array.isArray(json?.data) ? json.data : [];
   const thin = rows
     .filter((row: any) => row && typeof row.date === 'string' && typeof row.emissions_intensity_gco2_per_kwh === 'number')
     .map((row: any) => ({
       date: row.date,
       emissions_intensity_gco2_per_kwh: row.emissions_intensity_gco2_per_kwh as number,
     }));
-  return { raw: json ?? { source: 'stub' }, thin: json ? thin : stubCISeries() };
+  return { raw: json, thin };
 }
 
 async function getOptionsDirect(
@@ -328,8 +260,8 @@ async function getOptionsDirect(
 ): Promise<EmberOptionsPayload> {
   const searchParams: Record<string, string | undefined> = { ...params };
   const json = await readEmberJSON(`/options/${dataset}/${temporal}/${filter}`, searchParams);
-  const options = json ? extractOptions(json) : stubOptions(filter);
-  return { raw: json ?? { source: 'stub' }, options };
+  const options = extractOptions(json);
+  return { raw: json, options };
 }
 
 function dedupeAndSortByDate<T extends { date: string }>(rows: T[]): T[] {
