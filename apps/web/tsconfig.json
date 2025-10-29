@@ -33,6 +33,7 @@
     "lib",
     "stores",
     "styles",
+    "proxy.ts",
     "__tests__",
     ".next/types/**/*.ts"
   ],

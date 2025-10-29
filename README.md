@@ -30,6 +30,15 @@ This app communicates with the **R Plumber analytics API** for model scoring, ca
 | Icons | **Lucide** | Unified iconography |
 | Data Transport | Fetch / WebSocket | Real-time data updates |
 
+> **Runtime requirements**: Node.js **20.9+** and pnpm **9.x**. The workspace leans on the Next.js 16 defaults (Turbopack, Cache Components, React Compiler) so older Node versions will not boot the dev server.
+
+### Next.js 16 highlights we rely on
+
+- **Cache Components** are enabled in `apps/web/next.config.mjs` so routes can opt into Partial Pre-Rendering without forfeiting dynamic data.
+- **React Compiler** improves rendering performance for the shared UI primitives—remember to keep components pure for best results.
+- **proxy.ts** replaces the legacy middleware entry point; future API rewrites should live there to keep the network boundary explicit.
+- **Turbopack filesystem cache** is enabled for faster cold starts on large refactors.
+
 ---
 
 ## 📂 Directory Layout
