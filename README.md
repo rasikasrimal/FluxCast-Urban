@@ -21,7 +21,7 @@ This app communicates with the **R Plumber analytics API** for model scoring, ca
 
 | Layer | Technology | Notes |
 |-------|-------------|-------|
-| Framework | **Next.js 14 (TypeScript)** | App Router + Server Actions |
+| Framework | **Next.js 16 (TypeScript)** | App Router + Server Actions |
 | UI Framework | **Tailwind CSS 3** + **shadcn/ui** + **Radix Primitives** | Modern, accessible UI |
 | Charts | **Plotly.js** / **D3.js** | Forecast bands, uncertainty plots |
 | Maps | **Mapbox GL JS** | District-level spatial overlays |
