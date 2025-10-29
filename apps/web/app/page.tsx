@@ -1,13 +1,13 @@
 import AppShell from '@/components/layout/AppShell';
 import OverviewSection from '@/features/overview/OverviewSection';
-import { DistrictDataProvider } from '@/stores/district-data';
+import { fetchGeoBoundaries } from '@/lib/geojson';
 
-export default function OverviewPage() {
+export default async function OverviewPage() {
+  const features = await fetchGeoBoundaries();
+
   return (
     <AppShell>
-      <DistrictDataProvider>
-        <OverviewSection />
-      </DistrictDataProvider>
+      <OverviewSection initialFeatures={features} />
     </AppShell>
   );
 }
