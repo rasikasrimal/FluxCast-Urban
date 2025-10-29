@@ -39,6 +39,9 @@ importers:
         specifier: 5.0.0
         version: 5.0.0(@types/react@19.2.2)(react@19.2.0)
     devDependencies:
+      '@fluxcast/config':
+        specifier: workspace:*
+        version: link:../../packages/config
       '@fluxcast/tsconfig':
         specifier: workspace:*
         version: link:../../packages/tsconfig

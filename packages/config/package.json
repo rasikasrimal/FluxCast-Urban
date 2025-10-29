@@ -3,7 +3,12 @@
   "version": "0.0.0",
   "private": true,
   "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./tailwind": "./tailwind/index.cjs"
+  },
   "files": [
+    "index.js",
     "tailwind/index.cjs",
     "eslint",
     "tsconfig"

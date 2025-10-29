@@ -7,8 +7,8 @@
 const config = {
   cacheComponents: true,
   reactCompiler: true,
+  typedRoutes: true,
   experimental: {
-    typedRoutes: true,
     turbopackFileSystemCacheForDev: true,
   },
 };
