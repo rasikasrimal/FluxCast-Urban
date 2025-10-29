@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { fetchFromEmber, handleUpstreamError } from '../../../../utils';
 
 type RouteParams = {
-  params: { dataset: string; temporal: string; filter: string };
+  params: Promise<{ dataset: string; temporal: string; filter: string }>;
 };
 
 function extractOptions(raw: unknown): string[] {
@@ -33,9 +33,7 @@ export async function GET(req: NextRequest, { params }: RouteParams) {
     return NextResponse.json({ error: 'Missing EMBER_API_KEY', status: 500 }, { status: 500 });
   }
 
-  const dataset = params.dataset;
-  const temporal = params.temporal;
-  const filter = params.filter;
+  const { dataset, temporal, filter } = await params;
 
   if (!dataset || !temporal || !filter) {
     return NextResponse.json({ error: 'Missing options path parameters', status: 400 }, { status: 400 });
