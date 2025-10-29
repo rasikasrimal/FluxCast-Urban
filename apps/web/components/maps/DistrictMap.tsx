@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import mapboxgl from 'mapbox-gl';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -17,10 +17,19 @@ type HoverInfo = {
   point: { x: number; y: number };
 };
 
+type UsageStatus = {
+  locked: boolean;
+  warn: boolean;
+  remainingLoads: number | null;
+};
+
 const MAP_CENTER: [number, number] = [80.7718, 7.8731];
 const MAP_ZOOM = 6.5;
 const LIGHT_STYLE = 'https://basemaps.cartocdn.com/gl/positron-gl-style/style.json';
 const DARK_STYLE = 'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json';
+const MAPBOX_USAGE_STORAGE_KEY = 'fc_mapbox_usage';
+const MAPBOX_MONTHLY_FREE_LIMIT = 50000;
+const MAPBOX_WARN_THRESHOLD = 0.85;
 
 mapboxgl.accessToken = process.env.NEXT_PUBLIC_MAPBOX_TOKEN ?? '';
 
@@ -42,6 +51,28 @@ function toFeatureCollection(features: DistrictEnergyFeature[]) {
   };
 }
 
+function runWhenStyleReady(map: mapboxgl.Map, callback: () => void) {
+  if (map.isStyleLoaded()) {
+    callback();
+    return () => {};
+  }
+
+  const handler = () => {
+    if (!map.isStyleLoaded()) {
+      return;
+    }
+    map.off('styledata', handler);
+    callback();
+  };
+
+  map.on('styledata', handler);
+  return () => map.off('styledata', handler);
+}
+
+function getCurrentMonthKey(now = new Date()): string {
+  return `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, '0')}`;
+}
+
 export default function DistrictMap({ totalEnergy }: DistrictMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<mapboxgl.Map | null>(null);
@@ -59,6 +90,8 @@ export default function DistrictMap({ totalEnergy }: DistrictMapProps) {
   const selectDistrict = useDistrictStore((state) => state.selectDistrict);
   const appliedThemeRef = useRef<'light' | 'dark' | null>(theme);
   const [hoverInfo, setHoverInfo] = useState<HoverInfo | null>(null);
+  const [usageStatus, setUsageStatus] = useState<UsageStatus>({ locked: false, warn: false, remainingLoads: null });
+  const [mapAllowed, setMapAllowed] = useState(false);
 
   const energyRange = useMemo(() => {
     const values = features.map((feature) => feature.properties.energy_twh);
@@ -70,7 +103,46 @@ export default function DistrictMap({ totalEnergy }: DistrictMapProps) {
   const colorStops = useMemo(() => createColorStops(energyRange.min, energyRange.max, 7), [energyRange]);
 
   useEffect(() => {
-    if (!containerRef.current || mapRef.current) {
+    if (typeof window === 'undefined') {
+      return;
+    }
+
+    const now = new Date();
+    const monthKey = getCurrentMonthKey(now);
+    const raw = window.localStorage.getItem(MAPBOX_USAGE_STORAGE_KEY);
+    let record: { month: string; count: number } | null = null;
+
+    if (raw) {
+      try {
+        record = JSON.parse(raw) as { month: string; count: number };
+      } catch {
+        record = null;
+      }
+    }
+
+    if (!record || record.month !== monthKey) {
+      record = { month: monthKey, count: 0 };
+    }
+
+    if (record.count >= MAPBOX_MONTHLY_FREE_LIMIT) {
+      setUsageStatus({ locked: true, warn: true, remainingLoads: 0 });
+      return;
+    }
+
+    record.count += 1;
+    window.localStorage.setItem(MAPBOX_USAGE_STORAGE_KEY, JSON.stringify(record));
+
+    const warnThreshold = Math.floor(MAPBOX_MONTHLY_FREE_LIMIT * MAPBOX_WARN_THRESHOLD);
+    setUsageStatus({
+      locked: false,
+      warn: record.count >= warnThreshold,
+      remainingLoads: Math.max(MAPBOX_MONTHLY_FREE_LIMIT - record.count, 0),
+    });
+    setMapAllowed(true);
+  }, []);
+
+  useEffect(() => {
+    if (!mapAllowed || !containerRef.current || mapRef.current) {
       return;
     }
 
@@ -183,28 +255,14 @@ export default function DistrictMap({ totalEnergy }: DistrictMapProps) {
       map.remove();
       mapRef.current = null;
     };
-  }, [selectDistrict]);
+  }, [mapAllowed, selectDistrict]);
 
   useEffect(() => {
     themeRef.current = theme;
   }, [theme]);
 
   useEffect(() => {
-    if (typeof window === 'undefined') {
-      return;
-    }
-    const media = window.matchMedia('(prefers-color-scheme: dark)');
-    const listener = (event: MediaQueryListEvent) => {
-      const next = event.matches ? 'dark' : 'light';
-      themeRef.current = next;
-      setTheme(next);
-    };
-    media.addEventListener('change', listener);
-    return () => media.removeEventListener('change', listener);
-  }, []);
-
-  useEffect(() => {
-    if (!mapRef.current) {
+    if (!mapAllowed || !mapRef.current) {
       return;
     }
     const map = mapRef.current;
@@ -262,48 +320,75 @@ export default function DistrictMap({ totalEnergy }: DistrictMapProps) {
         });
       }
 
-      if (selectedIdRef.current) {
+      const hasSource = !!map.getSource(SOURCE_ID);
+      if (hasSource && selectedIdRef.current) {
         map.setFeatureState({ source: SOURCE_ID, id: selectedIdRef.current }, { selected: true });
       }
-      if (hoveredIdRef.current) {
+      if (hasSource && hoveredIdRef.current) {
         map.setFeatureState({ source: SOURCE_ID, id: hoveredIdRef.current }, { hover: true });
       }
     };
 
-    map.once('styledata', handleStyleData);
+    const cleanup = runWhenStyleReady(map, handleStyleData);
+    return cleanup;
+  }, [colorStops, features, mapAllowed, theme]);
 
-    return () => {
-      map.off('styledata', handleStyleData);
+  useEffect(() => {
+    if (!mapAllowed || !mapRef.current || !features.length) {
+      return;
+    }
+    const map = mapRef.current;
+    const apply = () => {
+      const source = map.getSource(SOURCE_ID) as mapboxgl.GeoJSONSource | undefined;
+      if (source) {
+        source.setData(toFeatureCollection(features));
+      }
+      if (map.getLayer(FILL_LAYER_ID)) {
+        map.setPaintProperty(
+          FILL_LAYER_ID,
+          'fill-color',
+          ['interpolate', ['linear'], ['get', 'energy_twh'], ...colorStops.flat()],
+        );
+      }
     };
-  }, [colorStops, features, theme]);
+
+    const cleanup = runWhenStyleReady(map, apply);
+    return cleanup;
+  }, [colorStops, features, mapAllowed]);
 
   useEffect(() => {
-    if (!mapRef.current || !features.length) {
+    if (!mapAllowed || !mapRef.current || selectedIdRef.current === selectedId) {
       return;
     }
     const map = mapRef.current;
-    const source = map.getSource(SOURCE_ID) as mapboxgl.GeoJSONSource | undefined;
-    if (source) {
-      source.setData(toFeatureCollection(features));
-    }
-    if (map.getLayer(FILL_LAYER_ID)) {
-      map.setPaintProperty(FILL_LAYER_ID, 'fill-color', ['interpolate', ['linear'], ['get', 'energy_twh'], ...colorStops.flat()]);
-    }
-  }, [colorStops, features]);
+    const apply = () => {
+      const hasSource = !!map.getSource(SOURCE_ID);
+      if (hasSource && selectedIdRef.current) {
+        map.setFeatureState({ source: SOURCE_ID, id: selectedIdRef.current }, { selected: false });
+      }
+      if (hasSource && selectedId) {
+        map.setFeatureState({ source: SOURCE_ID, id: selectedId }, { selected: true });
+      }
+      selectedIdRef.current = selectedId ?? null;
+    };
+
+    const cleanup = runWhenStyleReady(map, apply);
+    return cleanup;
+  }, [mapAllowed, selectedId]);
 
   useEffect(() => {
-    if (!mapRef.current || selectedIdRef.current === selectedId) {
+    if (typeof window === 'undefined') {
       return;
     }
-    const map = mapRef.current;
-    if (selectedIdRef.current) {
-      map.setFeatureState({ source: SOURCE_ID, id: selectedIdRef.current }, { selected: false });
-    }
-    if (selectedId) {
-      map.setFeatureState({ source: SOURCE_ID, id: selectedId }, { selected: true });
-    }
-    selectedIdRef.current = selectedId ?? null;
-  }, [selectedId]);
+    const media = window.matchMedia('(prefers-color-scheme: dark)');
+    const listener = (event: MediaQueryListEvent) => {
+      const next = event.matches ? 'dark' : 'light';
+      themeRef.current = next;
+      setTheme(next);
+    };
+    media.addEventListener('change', listener);
+    return () => media.removeEventListener('change', listener);
+  }, []);
 
   const tooltip = useMemo(() => {
     if (!hoverInfo || !totalEnergy || !features.length) {
@@ -328,9 +413,24 @@ export default function DistrictMap({ totalEnergy }: DistrictMapProps) {
     <div className="relative h-[420px] w-full bg-slate-100 dark:bg-slate-800">
       <div ref={containerRef} className="h-full w-full" />
       {tooltip}
-      {!features.length ? (
+      {!features.length && !usageStatus.locked ? (
         <div className="absolute inset-0 flex items-center justify-center bg-white/70 text-sm text-slate-500 backdrop-blur dark:bg-slate-900/60 dark:text-slate-400">
           Loading map…
+        </div>
+      ) : null}
+      {usageStatus.warn && !usageStatus.locked ? (
+        <div className="pointer-events-none absolute right-4 top-4 z-20 max-w-xs rounded-lg border border-amber-300 bg-white/90 px-3 py-2 text-xs text-amber-800 shadow-sm backdrop-blur dark:border-amber-500/60 dark:bg-amber-950/90 dark:text-amber-200">
+          Approaching monthly Mapbox free-tier limit
+          {typeof usageStatus.remainingLoads === 'number' ? ` (${usageStatus.remainingLoads} map views remaining)` : ''}.
+        </div>
+      ) : null}
+      {usageStatus.locked ? (
+        <div className="absolute inset-0 z-30 flex flex-col items-center justify-center gap-3 bg-white/85 px-6 text-center text-sm text-slate-600 backdrop-blur dark:bg-slate-950/80 dark:text-slate-200">
+          <p className="font-semibold text-slate-700 dark:text-slate-100">Map temporarily unavailable</p>
+          <p className="max-w-sm">
+            Mapbox usage for this month has reached the free-tier allowance. Mapping is paused to avoid extra costs. It will automatically resume once the quota resets.
+          </p>
+          <p className="text-xs text-slate-500 dark:text-slate-400">Try again later or upgrade the Mapbox plan.</p>
         </div>
       ) : null}
       <div
@@ -356,4 +456,5 @@ export default function DistrictMap({ totalEnergy }: DistrictMapProps) {
     </div>
   );
 }
+
 

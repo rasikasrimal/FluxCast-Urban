@@ -13,10 +13,13 @@ type AppShellProps = {
 };
 
 export function AppShell({ children }: AppShellProps) {
-  const currentYear = new Date().getFullYear();
+  const currentYear = 2024;
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 transition-colors duration-300 dark:bg-slate-950 dark:text-slate-100">
+    <div
+      suppressHydrationWarning
+      className="min-h-screen bg-slate-50 text-slate-900 transition-colors duration-300 dark:bg-slate-950 dark:text-slate-100"
+    >
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:rounded focus:bg-white focus:px-3 focus:py-2 focus:ring-2 focus:ring-sky-500 dark:focus:bg-slate-900"
