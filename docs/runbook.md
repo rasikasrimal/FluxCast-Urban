@@ -22,3 +22,9 @@ ETL jobs
 
 Versioning
 - Use SemVer for the web app. Record notable changes in CHANGELOG once established.
+
+## Rate limits & key rotation
+- **Electricity Maps**: hard limit enforced via `auth-token`. Retries back off at 200ms, 400ms, and 800ms before surfacing errors. Rotate tokens quarterly or when alerts note increased 429 responses. Store the token in the secrets manager and redeploy the web app after updating `ELECTRICITYMAPS_TOKEN`.
+- **OpenWeatherMap**: the One Call tier allows 1,000 requests/day by default. The worker snapshots run hourly for four districts, well under quota. Rotate `OWM_API_KEY` via the secrets manager and ensure both the web app and ETL worker receive the update.
+- **CKAN portal**: anonymous access with bursty response times. The ETL backfill job already retries three times per request—monitor logs for repeated failures and pause jobs if the portal announces maintenance.
+- **R Plumber service**: configure per-environment rate limits upstream. The web API forwards errors transparently; use `/api/health` to confirm availability before large batch jobs.

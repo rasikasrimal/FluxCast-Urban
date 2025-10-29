@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { formatCompactNumber, formatDelta, formatMegawatts, formatPercent, formatTimestamp } from '../lib/formats';
+import {
+  boundBuilder,
+  formatCompactNumber,
+  formatDelta,
+  formatMegawatts,
+  formatPercent,
+  formatTimestamp,
+  isoToLocalLabel,
+  kwh,
+  pct,
+} from '../lib/formats';
 
 describe('format helpers', () => {
   it('formats megawatts with one decimal', () => {
@@ -21,5 +31,17 @@ describe('format helpers', () => {
 
   it('formats timestamps consistently', () => {
     expect(formatTimestamp('2025-01-02T10:30:00Z')).toMatch(/Jan/);
+  });
+
+  it('provides convenience helpers for energy and percent labels', () => {
+    expect(kwh(12.345)).toBe('12.3 kWh');
+    expect(pct(4.5)).toBe('4.5%');
+    expect(isoToLocalLabel('2025-01-02T10:30:00Z')).toMatch(/Jan/);
+  });
+
+  it('builds symmetric bounds when vendor data is missing', () => {
+    const bounds = boundBuilder(100, 0.1);
+    expect(bounds.lo).toBe(90);
+    expect(bounds.hi).toBe(110);
   });
 });

@@ -26,7 +26,7 @@ export type ScenarioRequest = {
 };
 
 export type ScenarioResponse = ForecastResponse & {
-  scenario_id?: string;
+  scenario?: { applied: boolean; params: ScenarioRequest['interventions'] };
   baseline?: ForecastResponse;
 };
 
