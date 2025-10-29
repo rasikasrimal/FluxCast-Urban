@@ -1,7 +1,7 @@
 ﻿'use client';
 
 import mapboxgl from 'mapbox-gl';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { startTransition, useEffect, useMemo, useRef, useState } from 'react';
 import clsx from 'clsx';
 import { createColorStops } from '@/lib/colors';
 import { formatPercent, formatTWh } from '@/lib/formats';
@@ -125,7 +125,9 @@ export default function DistrictMap({ totalEnergy }: DistrictMapProps) {
     }
 
     if (record.count >= MAPBOX_MONTHLY_FREE_LIMIT) {
-      setUsageStatus({ locked: true, warn: true, remainingLoads: 0 });
+      startTransition(() => {
+        setUsageStatus({ locked: true, warn: true, remainingLoads: 0 });
+      });
       return;
     }
 
@@ -133,12 +135,14 @@ export default function DistrictMap({ totalEnergy }: DistrictMapProps) {
     window.localStorage.setItem(MAPBOX_USAGE_STORAGE_KEY, JSON.stringify(record));
 
     const warnThreshold = Math.floor(MAPBOX_MONTHLY_FREE_LIMIT * MAPBOX_WARN_THRESHOLD);
-    setUsageStatus({
-      locked: false,
-      warn: record.count >= warnThreshold,
-      remainingLoads: Math.max(MAPBOX_MONTHLY_FREE_LIMIT - record.count, 0),
+    startTransition(() => {
+      setUsageStatus({
+        locked: false,
+        warn: record.count >= warnThreshold,
+        remainingLoads: Math.max(MAPBOX_MONTHLY_FREE_LIMIT - record.count, 0),
+      });
+      setMapAllowed(true);
     });
-    setMapAllowed(true);
   }, []);
 
   useEffect(() => {
@@ -410,7 +414,7 @@ export default function DistrictMap({ totalEnergy }: DistrictMapProps) {
   }, [features.length, hoverInfo, totalEnergy]);
 
   return (
-    <div className="relative h-[420px] w-full bg-slate-100 dark:bg-slate-800">
+    <div className="relative h-full w-full bg-slate-100 dark:bg-slate-800">
       <div ref={containerRef} className="h-full w-full" />
       {tooltip}
       {!features.length && !usageStatus.locked ? (
