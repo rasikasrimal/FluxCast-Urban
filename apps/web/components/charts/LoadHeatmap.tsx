@@ -27,18 +27,7 @@ export function LoadHeatmap({ features }: LoadHeatmapProps) {
 
   const path = useMemo(() => geoPath(projection), [projection]);
 
-  const colorScale = useMemo(() => {
-    if (features.length === 0) {
-      return () => '#bae6fd';
-    }
-    const values = features.map((feature) => feature.properties.energy_twh);
-    const min = Math.min(...values);
-    const max = Math.max(...values);
-    if (min === max) {
-      return () => 'rgba(14, 116, 144, 0.7)';
-    }
-    return scaleLinear<string>().domain([min, max]).range(['#bae6fd', '#0c4a6e']);
-  }, [features]);
+  const colorScale = createColorScale(features);
 
   return (
     <div className="relative">
@@ -100,3 +89,16 @@ export function LoadHeatmap({ features }: LoadHeatmapProps) {
 }
 
 export default LoadHeatmap;
+
+function createColorScale(features: DistrictEnergyFeature[]) {
+  if (features.length === 0) {
+    return () => '#bae6fd';
+  }
+  const values = features.map((feature) => feature.properties.energy_twh);
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  if (min === max) {
+    return () => 'rgba(14, 116, 144, 0.7)';
+  }
+  return scaleLinear<string>().domain([min, max]).range(['#bae6fd', '#0c4a6e']);
+}
