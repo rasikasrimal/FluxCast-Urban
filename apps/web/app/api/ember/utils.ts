@@ -26,6 +26,17 @@ function ensureKey() {
 }
 
 const RETRY_DELAYS = [300, 700, 1500];
+const DEFAULT_TIMEOUT_MS = 15000;
+
+function getTimeoutMs() {
+  const raw = process.env.EMBER_TIMEOUT_MS;
+  if (!raw) return DEFAULT_TIMEOUT_MS;
+  const parsed = Number.parseInt(raw, 10);
+  if (Number.isNaN(parsed) || parsed <= 0) {
+    return DEFAULT_TIMEOUT_MS;
+  }
+  return parsed;
+}
 
 async function wait(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -51,7 +62,8 @@ export async function fetchFromEmber(
 
   for (let attempt = 0; attempt <= RETRY_DELAYS.length; attempt += 1) {
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 5000);
+    const timeoutMs = getTimeoutMs();
+    const timeout = setTimeout(() => controller.abort(), timeoutMs);
     try {
       const response = await fetch(url.toString(), {
         ...init,
