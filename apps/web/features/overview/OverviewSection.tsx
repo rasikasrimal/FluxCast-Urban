@@ -117,8 +117,8 @@ export default function OverviewSection({ initialFeatures }: OverviewSectionProp
         ))}
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        <div className="flex h-full flex-col overflow-hidden rounded-3xl border border-muted bg-white/80 shadow-sm transition-colors duration-300 dark:border-slate-700 dark:bg-slate-900">
+      <div className="flex flex-col gap-6">
+        <div className="flex flex-col overflow-hidden rounded-3xl border border-muted bg-white/80 shadow-sm transition-colors duration-300 dark:border-slate-700 dark:bg-slate-900">
           <div className="flex flex-col gap-1 border-b border-slate-200/60 px-5 py-4 dark:border-slate-700/60">
             <div className="flex items-center justify-between gap-3">
               <div>
@@ -134,15 +134,18 @@ export default function OverviewSection({ initialFeatures }: OverviewSectionProp
               </span>
             </div>
           </div>
-          <div className="relative flex-1">
-            <DistrictMap totalEnergy={total} />
+          <div className="relative">
+            <div className="w-full aspect-[16/9] md:aspect-[18/10]">
+              <DistrictMap totalEnergy={total} />
+            </div>
           </div>
         </div>
 
-        <InfoSidebar totalEnergy={total} meanEnergy={mean} selected={selected} />
+        <div className="grid gap-6 lg:grid-cols-2">
+          <InfoSidebar totalEnergy={total} meanEnergy={mean} selected={selected} />
+          <TopDistrictBar features={features} totalEnergy={total} />
+        </div>
       </div>
-
-      <TopDistrictBar features={features} totalEnergy={total} />
     </section>
   );
 }

@@ -1,5 +1,5 @@
 import { interpolateBlues } from 'd3-scale-chromatic';
-import { scaleSequential } from 'd3-scale';
+import { scaleSequential } from 'd3';
 
 export function createEnergyScale(min: number, max: number) {
   const lower = Number.isFinite(min) ? min : 0;
@@ -26,4 +26,5 @@ export function createColorStops(min: number, max: number, steps = 6): Array<[nu
     return [Number(value.toFixed(2)), scale(value)];
   });
 }
+
 
