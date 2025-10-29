@@ -11,6 +11,12 @@
       ],
       "@/features/*": [
         "features/*"
+      ],
+      "@/app/*": [
+        "app/*"
+      ],
+      "@/stores/*": [
+        "stores/*"
       ]
     },
     "allowJs": true,
@@ -35,7 +41,9 @@
     "styles",
     "proxy.ts",
     "__tests__",
-    ".next/types/**/*.ts"
+    ".next/types/**/*.ts",
+    "e2e",
+    "types"
   ],
   "exclude": [
     "node_modules"

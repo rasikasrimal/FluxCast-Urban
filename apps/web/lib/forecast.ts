@@ -1,43 +1,34 @@
-export type ForecastPoint = {
-  t: string;
-  mean: number;
-  lo80?: number;
-  hi80?: number;
-  lo95?: number;
-  hi95?: number;
-};
+import { ForecastPoint, ForecastResponse } from './types';
 
-export type ForecastResponse = {
-  district_id: string | number;
-  issued_at: string;
-  horizon: number;
-  points: ForecastPoint[];
-  model_version: string;
-};
+const MIN_HORIZON = 1;
+const MAX_HORIZON = 168;
 
-export async function fetchForecast(districtId: string | number, horizon: number): Promise<ForecastResponse> {
-  const upstream = process.env.ANALYTICS_API_URL;
-  if (upstream) {
-    const qs = new URLSearchParams({ district_id: String(districtId), horizon: String(horizon) });
-    const url = `${upstream.replace(/\/$/, '')}/forecast?${qs.toString()}`;
-    const res = await fetch(url, { next: { revalidate: 15 } });
-    if (!res.ok) throw new Error(`Upstream ${res.status}`);
-    return (await res.json()) as ForecastResponse;
-  }
+function normalizeHorizon(horizon: number) {
+  if (Number.isNaN(horizon)) return 24;
+  return Math.min(MAX_HORIZON, Math.max(MIN_HORIZON, Math.round(horizon)));
+}
 
+function buildStubForecast(districtId: number, horizon: number): ForecastResponse {
   const now = new Date();
-  const base = 1800;
-  const amp = 220;
   const points: ForecastPoint[] = [];
-  for (let i = 0; i <= horizon; i++) {
-    const t = new Date(now.getTime() + i * 60 * 60 * 1000);
-    const cycle = Math.sin(((2 * Math.PI) / 24) * (i + now.getHours()));
-    const mean = Math.round(base + amp * cycle + (Math.random() - 0.5) * 30);
-    const lo80 = Math.round(mean * 0.96);
-    const hi80 = Math.round(mean * 1.04);
-    const lo95 = Math.round(mean * 0.93);
-    const hi95 = Math.round(mean * 1.07);
-    points.push({ t: t.toISOString(), mean, lo80, hi80, lo95, hi95 });
+  const baseLoad = 420;
+  const amplitude = 110;
+  for (let i = 0; i <= horizon; i += 1) {
+    const timestamp = new Date(now.getTime() + i * 60 * 60 * 1000);
+    const cycle = Math.sin(((2 * Math.PI) / 24) * (timestamp.getHours() + timestamp.getMinutes() / 60));
+    const mean = Math.round(baseLoad + amplitude * cycle + (Math.random() - 0.5) * 18);
+    const lo80 = Number((mean * 0.95).toFixed(1));
+    const hi80 = Number((mean * 1.05).toFixed(1));
+    const lo95 = Number((mean * 0.92).toFixed(1));
+    const hi95 = Number((mean * 1.08).toFixed(1));
+    points.push({
+      t: timestamp.toISOString(),
+      mean,
+      lo80,
+      hi80,
+      lo95,
+      hi95,
+    });
   }
 
   return {
@@ -45,7 +36,33 @@ export async function fetchForecast(districtId: string | number, horizon: number
     issued_at: now.toISOString(),
     horizon,
     points,
-    model_version: 'stub_v0.1.0',
+    model_version: 'stub_brms_ar_v0.0.1',
   };
 }
 
+export async function fetchForecast(districtId: number, horizon: number): Promise<ForecastResponse> {
+  const normalizedHorizon = normalizeHorizon(horizon);
+  const upstream = process.env.ANALYTICS_API_URL?.replace(/\/$/, '');
+
+  if (upstream) {
+    const search = new URLSearchParams({
+      district_id: String(districtId),
+      horizon: String(normalizedHorizon),
+    });
+    const response = await fetch(`${upstream}/forecast?${search.toString()}`, {
+      next: { revalidate: 15 },
+    });
+
+    if (!response.ok) {
+      const message = await response.text();
+      throw new Error(`Upstream error ${response.status}: ${message}`);
+    }
+
+    const payload = (await response.json()) as ForecastResponse;
+    return payload;
+  }
+
+  return buildStubForecast(districtId, normalizedHorizon);
+}
+
+export { buildStubForecast };

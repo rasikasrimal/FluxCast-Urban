@@ -1,43 +1,50 @@
+import NowcastTicker from './NowcastTicker';
 import { getEnergySnapshot } from '@/lib/energy';
+import { formatDelta, formatMegawatts, formatTimestamp } from '@/lib/formats';
 
-function Stat({ label, value, unit, trend }: { label: string; value: string | number; unit?: string; trend?: 'up' | 'down'; }) {
+function StatCard({
+  label,
+  value,
+  helper,
+}: {
+  label: string;
+  value: React.ReactNode;
+  helper?: string;
+}) {
   return (
-    <div className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
-      <div className="text-sm text-slate-600">{label}</div>
-      <div className="mt-1 flex items-baseline gap-2">
-        <div className="text-2xl font-semibold text-slate-900">{value}</div>
-        {unit ? <div className="text-sm text-slate-500">{unit}</div> : null}
-        {trend === 'up' && (
-          <span className="ml-auto text-xs font-medium text-emerald-600">▲</span>
-        )}
-        {trend === 'down' && (
-          <span className="ml-auto text-xs font-medium text-rose-600">▼</span>
-        )}
-      </div>
+    <div className="flex flex-col gap-2 rounded-lg border border-slate-200 bg-white p-4">
+      <span className="text-xs font-medium uppercase tracking-wide text-slate-500">{label}</span>
+      <span className="text-2xl font-semibold tabular-nums text-slate-900">{value}</span>
+      {helper ? <span className="text-xs text-slate-500">{helper}</span> : null}
     </div>
   );
 }
 
 export default async function EnergyDemandCards() {
-  const snapshot = await getEnergySnapshot();
-  const deltaTrend = snapshot.deltaPct > 0 ? 'up' : snapshot.deltaPct < 0 ? 'down' : undefined;
+  const snapshot = await getEnergySnapshot(12, 72);
+  const deltaText = formatDelta(snapshot.deltaPct, { unit: '%', sign: true });
 
   return (
-    <section aria-label="Energy demand overview" className="mt-6">
-      <div className="text-sm text-slate-500">As of {new Date(snapshot.asOf).toLocaleString()}</div>
-      <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Stat label="Current Demand" value={snapshot.currentMW.toLocaleString()} unit="MW" trend={deltaTrend} />
-        <Stat label="Change (1h)" value={`${snapshot.deltaPct.toFixed(1)}%`} />
-        <Stat label="24h Peak" value={snapshot.peak24hMW.toLocaleString()} unit="MW" />
-        <Stat label="24h Minimum" value={snapshot.min24hMW.toLocaleString()} unit="MW" />
+    <section aria-label="Energy demand overview" className="flex flex-col gap-4">
+      <div className="flex flex-col gap-1">
+        <h2 className="text-lg font-semibold text-slate-900">Metro Demand KPIs</h2>
+        <p className="text-xs text-slate-500">Issued {formatTimestamp(snapshot.asOf)}</p>
       </div>
-
-      <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <Stat label="Forecast +1h" value={snapshot.forecast.next1hMW.toLocaleString()} unit="MW" />
-        <Stat label="Forecast +3h" value={snapshot.forecast.next3hMW.toLocaleString()} unit="MW" />
-        <Stat label="Forecast +24h" value={snapshot.forecast.next24hMW.toLocaleString()} unit="MW" />
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
+        <StatCard
+          label="City Load Now"
+          value={<NowcastTicker districtId={12} initialValue={snapshot.currentMW} />}
+          helper="Realtime MW"
+        />
+        <StatCard label="Change vs 1h" value={deltaText} helper="Compared to previous hour" />
+        <StatCard label="24h Peak" value={formatMegawatts(snapshot.peak24hMW)} />
+        <StatCard label="24h Minimum" value={formatMegawatts(snapshot.min24hMW)} />
+      </div>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <StatCard label="Forecast +1h" value={formatMegawatts(snapshot.forecast.next1hMW)} />
+        <StatCard label="Forecast +3h" value={formatMegawatts(snapshot.forecast.next3hMW)} />
+        <StatCard label="Forecast +24h" value={formatMegawatts(snapshot.forecast.next24hMW)} />
       </div>
     </section>
   );
 }
-
