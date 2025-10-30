@@ -1,34 +1,43 @@
 import { useId, type ReactNode } from 'react';
 import clsx from 'clsx';
 
-function clampPercent(value: number): number {
+function clampPercent(value: number | null | undefined): number {
+  if (value === null || value === undefined) return 0;
   if (Number.isNaN(value) || !Number.isFinite(value)) {
     return 0;
   }
   return Math.max(0, Math.min(100, value));
 }
 
-type LinearMicroBarProps = {
-  percent: number;
-  ariaLabel: string;
+type BaseMicroBarProps = {
   tooltip: string;
+  ariaLabel?: string;
   className?: string;
   trackClassName?: string;
-  gradientClassName?: string;
+};
+
+type LinearMicroBarProps = BaseMicroBarProps & {
+  percent: number | null | undefined;
   marker?: ReactNode;
+  barClassName?: string;
 };
 
 export function LinearMicroBar({
   percent,
-  ariaLabel,
   tooltip,
+  ariaLabel,
   className,
   trackClassName,
-  gradientClassName,
+  barClassName,
   marker,
 }: LinearMicroBarProps) {
   const clamped = clampPercent(percent);
   const tooltipId = useId();
+  const hasValue = percent !== null && percent !== undefined && Number.isFinite(percent);
+
+  if (!hasValue) {
+    return null;
+  }
 
   return (
     <div className={clsx('w-full', className)}>
@@ -39,18 +48,16 @@ export function LinearMicroBar({
         className="group relative block w-full focus-visible:outline-none"
       >
         <div
-          className={clsx(
-            'h-1.5 w-full rounded-full bg-white/12',
-            trackClassName,
-          )}
+          className={clsx('h-1.5 w-full rounded-full bg-white/10', trackClassName)}
           aria-hidden="true"
         >
           <div
             className={clsx(
-              'relative h-full rounded-full bg-gradient-to-r from-sky-400/25 to-sky-500/35 opacity-80 transition-[width,opacity] duration-500 ease-out group-hover:from-sky-400/60 group-hover:to-sky-500/80 group-hover:opacity-100 group-focus-visible:from-sky-400/60 group-focus-visible:to-sky-500/80 group-focus-visible:opacity-100',
-              gradientClassName,
+              'relative h-full rounded-full bg-white/60 transition-[width] duration-200 ease-out group-hover:bg-white/80 group-focus-visible:bg-white/80',
+              clamped === 0 ? 'opacity-0' : 'opacity-100',
+              barClassName,
             )}
-            style={{ width: `${clamped}%` }}
+            style={{ width: clamped === 0 ? '0%' : `max(${clamped}%, 2px)` }}
           >
             {marker ? (
               <span className="pointer-events-none absolute right-0 top-1/2 -translate-y-1/2 translate-x-1/2">
@@ -71,33 +78,34 @@ export function LinearMicroBar({
   );
 }
 
-type DivergingMicroBarProps = {
-  percent: number;
+type DivergingMicroBarProps = BaseMicroBarProps & {
+  percent: number | null | undefined;
   direction: 'positive' | 'negative' | 'neutral';
-  ariaLabel: string;
-  tooltip: string;
-  className?: string;
-  trackClassName?: string;
   positiveClassName?: string;
   negativeClassName?: string;
-  neutralClassName?: string;
+  neutralBarClassName?: string;
 };
 
 export function DivergingMicroBar({
   percent,
   direction,
-  ariaLabel,
   tooltip,
+  ariaLabel,
   className,
   trackClassName,
   positiveClassName,
   negativeClassName,
-  neutralClassName,
+  neutralBarClassName,
 }: DivergingMicroBarProps) {
-  const clamped = clampPercent(percent) / 100;
-  const positiveScale = direction === 'positive' ? clamped : 0;
-  const negativeScale = direction === 'negative' ? clamped : 0;
   const tooltipId = useId();
+  const hasValue = percent !== null && percent !== undefined && Number.isFinite(percent);
+  const clamped = clampPercent(percent);
+  const positiveWidth = direction === 'positive' ? clamped : 0;
+  const negativeWidth = direction === 'negative' ? clamped : 0;
+
+  if (!hasValue) {
+    return null;
+  }
 
   return (
     <div className={clsx('w-full', className)}>
@@ -108,30 +116,35 @@ export function DivergingMicroBar({
         className="group relative block w-full focus-visible:outline-none"
       >
         <div
-          className={clsx(
-            'relative h-1.5 w-full rounded-full bg-white/12',
-            trackClassName,
-            direction === 'neutral' ? neutralClassName : undefined,
-          )}
+          className={clsx('relative h-1.5 w-full rounded-full bg-white/10', trackClassName)}
           aria-hidden="true"
         >
-          <span className="pointer-events-none absolute left-1/2 top-0 h-full w-px -translate-x-1/2 bg-white/40" />
+          <span className="pointer-events-none absolute left-1/2 top-0 h-full w-px -translate-x-1/2 bg-white/30" />
           <div
             className={clsx(
-              'absolute left-1/2 top-0 h-full w-1/2 origin-left rounded-r-full bg-gradient-to-r from-amber-400/35 to-rose-500/45 opacity-80 transition-transform duration-500 ease-out group-hover:from-amber-400/75 group-hover:to-rose-500/90 group-hover:opacity-100 group-focus-visible:from-amber-400/75 group-focus-visible:to-rose-500/90 group-focus-visible:opacity-100',
+              'absolute left-1/2 top-0 h-full origin-left rounded-r-full bg-green-400 transition-[width] duration-200 ease-out group-hover:bg-green-300 group-focus-visible:bg-green-300',
+              positiveWidth === 0 ? 'opacity-0' : 'opacity-100',
               positiveClassName,
-              positiveScale === 0 ? 'opacity-0' : undefined,
             )}
-            style={{ transform: `scaleX(${positiveScale})` }}
+            style={{ width: positiveWidth === 0 ? '0%' : `max(${positiveWidth}%, 2px)` }}
           />
           <div
             className={clsx(
-              'absolute right-1/2 top-0 h-full w-1/2 origin-right rounded-l-full bg-gradient-to-l from-teal-400/35 to-sky-500/45 opacity-80 transition-transform duration-500 ease-out group-hover:from-teal-400/75 group-hover:to-sky-500/90 group-hover:opacity-100 group-focus-visible:from-teal-400/75 group-focus-visible:to-sky-500/90 group-focus-visible:opacity-100',
+              'absolute right-1/2 top-0 h-full origin-right rounded-l-full bg-red-400 transition-[width] duration-200 ease-out group-hover:bg-red-300 group-focus-visible:bg-red-300',
+              negativeWidth === 0 ? 'opacity-0' : 'opacity-100',
               negativeClassName,
-              negativeScale === 0 ? 'opacity-0' : undefined,
             )}
-            style={{ transform: `scaleX(${negativeScale})` }}
+            style={{ width: negativeWidth === 0 ? '0%' : `max(${negativeWidth}%, 2px)` }}
           />
+          {direction === 'neutral' && clamped > 0 ? (
+            <div
+              className={clsx(
+                'absolute left-1/2 top-0 h-full origin-left -translate-x-1/2 rounded-full bg-white/60 transition-[width] duration-200 ease-out',
+                neutralBarClassName,
+              )}
+              style={{ width: clamped === 0 ? '0%' : `max(${clamped}%, 2px)` }}
+            />
+          ) : null}
         </div>
         <div
           role="tooltip"

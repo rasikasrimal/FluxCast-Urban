@@ -4,6 +4,7 @@ import { useMemo } from 'react';
 import { formatPercent, formatTWh } from '@/lib/formats';
 import { useDistrictData } from '@/stores/district-data';
 import { LinearMicroBar } from '@/components/ui/micro-bar';
+import { getColumnStats } from '@/lib/stats';
 
 type Bucket = {
   range: string;
@@ -32,7 +33,7 @@ export default function CapacityTable() {
   const { features, isLoading, error, refresh } = useDistrictData();
 
   const rows = useMemo(() => {
-    if (features.length === 0) return [];
+    if (features.length === 0) return null;
     const values = features.map((feature) => feature.properties.energy_twh);
     const total = values.reduce((sum, value) => sum + value, 0);
     const mean = total / values.length;
@@ -56,6 +57,43 @@ export default function CapacityTable() {
     });
     return map;
   }, [topFive]);
+
+  const bucketDistrictStats = useMemo(
+    () => (rows ? getColumnStats(rows.buckets, 'districts') : { min: NaN, max: NaN, maxAbs: NaN }),
+    [rows],
+  );
+  const bucketShareStats = useMemo(
+    () => (rows ? getColumnStats(rows.buckets, 'share') : { min: NaN, max: NaN, maxAbs: NaN }),
+    [rows],
+  );
+
+  const topRows = useMemo(() => {
+    if (!rows) return [] as Array<{
+      iso: string;
+      name: string;
+      energy: number;
+      share: number;
+    }>;
+    return topFive.map((district) => {
+      const energy = district.properties.energy_twh;
+      const share = rows.total === 0 ? 0 : (energy / rows.total) * 100;
+      return {
+        iso: district.properties.shapeISO,
+        name: district.properties.shapeName,
+        energy,
+        share,
+      };
+    });
+  }, [rows, topFive]);
+
+  const topEnergyStats = useMemo(
+    () => (topRows.length > 0 ? getColumnStats(topRows, 'energy') : { min: NaN, max: NaN, maxAbs: NaN }),
+    [topRows],
+  );
+  const topShareStats = useMemo(
+    () => (topRows.length > 0 ? getColumnStats(topRows, 'share') : { min: NaN, max: NaN, maxAbs: NaN }),
+    [topRows],
+  );
 
   if (error) {
     return (
@@ -120,13 +158,61 @@ export default function CapacityTable() {
             </tr>
           </thead>
           <tbody>
-            {rows.buckets.map((bucket) => (
-              <tr key={bucket.range} className="border-t fc-divider">
-                <td className="py-2 text-white">{bucket.range}</td>
-                <td className="py-2 text-right tabular-nums text-white">{bucket.districts}</td>
-                <td className="py-2 text-right tabular-nums text-white">{formatPercent(bucket.share)}</td>
-              </tr>
-            ))}
+            {rows.buckets.map((bucket) => {
+              const districtPercentOfRange =
+                Number.isFinite(bucket.districts) && Number.isFinite(bucketDistrictStats.min) && Number.isFinite(bucketDistrictStats.max)
+                  ? bucketDistrictStats.max === bucketDistrictStats.min
+                    ? 100
+                    : ((bucket.districts - bucketDistrictStats.min) / ((bucketDistrictStats.max - bucketDistrictStats.min) || 1)) * 100
+                  : null;
+              const sharePercentOfRange =
+                Number.isFinite(bucket.share) && Number.isFinite(bucketShareStats.min) && Number.isFinite(bucketShareStats.max)
+                  ? bucketShareStats.max === bucketShareStats.min
+                    ? 100
+                    : ((bucket.share - bucketShareStats.min) / ((bucketShareStats.max - bucketShareStats.min) || 1)) * 100
+                  : null;
+              return (
+                <tr key={bucket.range} className="border-t fc-divider">
+                  <td className="py-2 text-white">{bucket.range}</td>
+                  <td className="py-2 text-right tabular-nums text-white">
+                    <div className="flex w-full flex-col items-end gap-1.5">
+                      <span>{bucket.districts}</span>
+                      <LinearMicroBar
+                        percent={districtPercentOfRange}
+                        tooltip={`${
+                          districtPercentOfRange === null
+                            ? 'No data'
+                            : `${Math.round(districtPercentOfRange)}% of range · ${bucket.districts}`
+                        }`}
+                        ariaLabel={`${bucket.range} bucket districts ${bucket.districts}, ${
+                          districtPercentOfRange === null
+                            ? 'no comparison bar shown'
+                            : `${Math.round(districtPercentOfRange)} percent of the observed range`
+                        }.`}
+                      />
+                    </div>
+                  </td>
+                  <td className="py-2 text-right tabular-nums text-white">
+                    <div className="flex w-full flex-col items-end gap-1.5">
+                      <span>{formatPercent(bucket.share)}</span>
+                      <LinearMicroBar
+                        percent={sharePercentOfRange}
+                        tooltip={`${
+                          sharePercentOfRange === null
+                            ? 'No data'
+                            : `${Math.round(sharePercentOfRange)}% of range · ${formatPercent(bucket.share)}`
+                        }`}
+                        ariaLabel={`${bucket.range} bucket share ${formatPercent(bucket.share)}, ${
+                          sharePercentOfRange === null
+                            ? 'no comparison bar shown'
+                            : `${Math.round(sharePercentOfRange)} percent of the observed range`
+                        }.`}
+                      />
+                    </div>
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>
@@ -142,44 +228,65 @@ export default function CapacityTable() {
             </tr>
           </thead>
           <tbody>
-            {topFive.map((district) => {
-              const energy = district.properties.energy_twh;
-              const share = rows.total === 0 ? 0 : (energy / rows.total) * 100;
-              const rank = topFiveRanks.get(district.properties.shapeISO) ?? 0;
-              const energyPercent = rows.total === 0 ? 0 : (energy / rows.total) * 100;
-              const energyTooltip = `${district.properties.shapeName}: ${formatTWh(energy)} (Rank ${rank} of ${topFive.length}) — ${energyPercent.toFixed(1)}% of national total ${formatTWh(rows.total)}.`;
-              const shareTooltip = `${district.properties.shapeName}: ${formatPercent(share)} share (Rank ${rank} of ${topFive.length}) — based on national total ${formatTWh(rows.total)}.`;
-              const energyAriaLabel = `${district.properties.shapeName} energy ${formatTWh(energy)}, rank ${rank} of ${topFive.length}, representing ${energyPercent.toFixed(1)} percent of the national total.`;
-              const shareAriaLabel = `${district.properties.shapeName} share ${formatPercent(share)}, rank ${rank} of ${topFive.length}, relative to the national total.`;
+            {topRows.map((district) => {
+              const rank = topFiveRanks.get(district.iso) ?? 0;
+              const energyRange = topEnergyStats.max - topEnergyStats.min;
+              const shareRange = topShareStats.max - topShareStats.min;
+              const energyPercentOfRange =
+                Number.isFinite(district.energy) && Number.isFinite(topEnergyStats.min) && Number.isFinite(topEnergyStats.max)
+                  ? energyRange === 0
+                    ? 100
+                    : ((district.energy - topEnergyStats.min) / (energyRange || 1)) * 100
+                  : null;
+              const sharePercentOfRange =
+                Number.isFinite(district.share) && Number.isFinite(topShareStats.min) && Number.isFinite(topShareStats.max)
+                  ? shareRange === 0
+                    ? 100
+                    : ((district.share - topShareStats.min) / (shareRange || 1)) * 100
+                  : null;
 
               return (
-                <tr key={district.properties.shapeISO} className="border-t fc-divider">
-                  <td className="py-2 pr-2 text-white">{district.properties.shapeName}</td>
-                  <td className="py-2 text-right tabular-nums text-white">{district.properties.shapeISO}</td>
+                <tr key={district.iso} className="border-t fc-divider">
+                  <td className="py-2 pr-2 text-white">{district.name}</td>
+                  <td className="py-2 text-right tabular-nums text-white">{district.iso}</td>
                   <td className="py-2 text-right tabular-nums text-white">
-                    <div className="flex w-full flex-col items-end gap-1">
-                      <span>{formatTWh(energy)}</span>
+                    <div className="flex w-full flex-col items-end gap-1.5">
+                      <span>{formatTWh(district.energy)}</span>
                       <LinearMicroBar
-                        className="mt-0.5"
-                        percent={energyPercent}
-                        ariaLabel={energyAriaLabel}
-                        tooltip={energyTooltip}
+                        percent={energyPercentOfRange}
+                        tooltip={`${
+                          energyPercentOfRange === null
+                            ? 'No data'
+                            : `${Math.round(energyPercentOfRange)}% of range · ${formatTWh(district.energy)}`
+                        }`}
+                        ariaLabel={`${district.name} energy ${formatTWh(district.energy)}, rank ${rank} of ${topRows.length}, ${
+                          energyPercentOfRange === null
+                            ? 'no comparison bar shown'
+                            : `${Math.round(energyPercentOfRange)} percent of the observed range`
+                        }.`}
                         marker={
                           <span className="rounded-full bg-black/80 px-1.5 text-[9px] font-semibold uppercase tracking-wide text-white">
-                            {district.properties.shapeISO}
+                            {district.iso}
                           </span>
                         }
                       />
                     </div>
                   </td>
                   <td className="py-2 text-right tabular-nums text-white">
-                    <div className="flex w-full flex-col items-end gap-1">
-                      <span>{formatPercent(share)}</span>
+                    <div className="flex w-full flex-col items-end gap-1.5">
+                      <span>{formatPercent(district.share)}</span>
                       <LinearMicroBar
-                        className="mt-0.5"
-                        percent={share}
-                        ariaLabel={shareAriaLabel}
-                        tooltip={shareTooltip}
+                        percent={sharePercentOfRange}
+                        tooltip={`${
+                          sharePercentOfRange === null
+                            ? 'No data'
+                            : `${Math.round(sharePercentOfRange)}% of range · ${formatPercent(district.share)}`
+                        }`}
+                        ariaLabel={`${district.name} share ${formatPercent(district.share)}, rank ${rank} of ${topRows.length}, ${
+                          sharePercentOfRange === null
+                            ? 'no comparison bar shown'
+                            : `${Math.round(sharePercentOfRange)} percent of the observed range`
+                        }.`}
                       />
                     </div>
                   </td>

@@ -4,7 +4,8 @@ import { useMemo, useState } from 'react';
 import { formatPercent, formatTWh } from '@/lib/formats';
 import type { DistrictEnergyFeature } from '@/lib/types';
 import { useDistrictData } from '@/stores/district-data';
-import { DivergingMicroBar } from '@/components/ui/micro-bar';
+import { DivergingMicroBar, LinearMicroBar } from '@/components/ui/micro-bar';
+import { getColumnStats } from '@/lib/stats';
 
 type ScenarioFeature = {
   baseline: DistrictEnergyFeature;
@@ -108,15 +109,10 @@ export default function ScenarioPanel() {
     return rows;
   }, [tableRows, sortColumn, sortDirection]);
 
-  const maxAbsDelta = useMemo(() => {
-    if (tableRows.length === 0) return 0;
-    return tableRows.reduce((max, row) => Math.max(max, Math.abs(row.delta)), 0);
-  }, [tableRows]);
-
-  const maxAbsPercent = useMemo(() => {
-    if (tableRows.length === 0) return 0;
-    return tableRows.reduce((max, row) => Math.max(max, Math.abs(row.percent)), 0);
-  }, [tableRows]);
+  const baselineStats = useMemo(() => getColumnStats(tableRows, 'baselineValue'), [tableRows]);
+  const scenarioStats = useMemo(() => getColumnStats(tableRows, 'scenarioValue'), [tableRows]);
+  const deltaStats = useMemo(() => getColumnStats(tableRows, 'delta'), [tableRows]);
+  const percentStats = useMemo(() => getColumnStats(tableRows, 'percent'), [tableRows]);
 
   const handleSort = (column: SortColumn) => {
     setSortColumn((currentColumn) => {
@@ -272,54 +268,133 @@ export default function ScenarioPanel() {
           </thead>
           <tbody>
             {sortedRows.map((row) => {
-              const districtLabel = row.name;
-              const deltaPercentOfMax = maxAbsDelta === 0 ? 0 : (Math.abs(row.delta) / maxAbsDelta) * 100;
-              const percentPercentOfMax = maxAbsPercent === 0 ? 0 : (Math.abs(row.percent) / maxAbsPercent) * 100;
-              const hasChange = maxAbsDelta !== 0 && row.delta !== 0;
-              const direction = hasChange ? (row.delta > 0 ? 'positive' : 'negative') : 'neutral';
-              const tooltip = hasChange
-                ? `${districtLabel}: Baseline ${formatTWh(row.baselineValue)} → Scenario ${formatTWh(row.scenarioValue)}. Delta ${formatTWh(row.delta)} (${formatPercent(row.percent)}).`
-                : 'No change — baseline and scenario values are identical.';
-              const relativePosition = hasChange
-                ? `${Math.round(deltaPercentOfMax)}% of the largest change`
-                : 'no change compared to peers';
-              const deltaAriaLabel = `${districtLabel} scenario delta ${formatTWh(row.delta)} (${formatPercent(row.percent)}), ${direction === 'positive' ? 'increase' : direction === 'negative' ? 'decrease' : 'no change'}, ${relativePosition}.`;
-              const percentAriaLabel = `${districtLabel} percent delta ${formatPercent(row.percent)}, ${direction === 'positive' ? 'increase' : direction === 'negative' ? 'decrease' : 'no change'}, ${relativePosition}.`;
+                const districtLabel = row.name;
+                const baselineRange = baselineStats.max - baselineStats.min;
+                const scenarioRange = scenarioStats.max - scenarioStats.min;
+                const baselinePercentOfRange =
+                  Number.isFinite(row.baselineValue) && Number.isFinite(baselineStats.min) && Number.isFinite(baselineStats.max)
+                    ? baselineRange === 0
+                      ? 100
+                      : ((row.baselineValue - baselineStats.min) / (baselineRange || 1)) * 100
+                    : null;
+                const scenarioPercentOfRange =
+                  Number.isFinite(row.scenarioValue) && Number.isFinite(scenarioStats.min) && Number.isFinite(scenarioStats.max)
+                    ? scenarioRange === 0
+                      ? 100
+                      : ((row.scenarioValue - scenarioStats.min) / (scenarioRange || 1)) * 100
+                    : null;
+                const deltaPercentOfMax =
+                  Number.isFinite(deltaStats.maxAbs) && deltaStats.maxAbs !== 0
+                    ? (Math.abs(row.delta) / deltaStats.maxAbs) * 100
+                    : deltaStats.maxAbs === 0
+                    ? 100
+                    : null;
+                const percentPercentOfMax =
+                  Number.isFinite(percentStats.maxAbs) && percentStats.maxAbs !== 0
+                    ? (Math.abs(row.percent) / percentStats.maxAbs) * 100
+                    : percentStats.maxAbs === 0
+                    ? 100
+                    : null;
+                const hasChange = Number.isFinite(deltaStats.maxAbs) && deltaStats.maxAbs !== 0 && row.delta !== 0;
+                const direction = hasChange ? (row.delta > 0 ? 'positive' : 'negative') : 'neutral';
+                const deltaTooltip =
+                  deltaPercentOfMax === null
+                    ? 'No data'
+                    : deltaStats.maxAbs === 0
+                    ? `No change · ${formatTWh(row.delta)}`
+                    : `${Math.round(deltaPercentOfMax)}% of range · ${formatTWh(row.delta)}`;
+                const percentTooltip =
+                  percentPercentOfMax === null
+                    ? 'No data'
+                    : percentStats.maxAbs === 0
+                    ? `No change · ${formatPercent(row.percent)}`
+                    : `${Math.round(percentPercentOfMax)}% of range · ${formatPercent(row.percent)}`;
+                const deltaAriaLabel = `${districtLabel} scenario delta ${formatTWh(row.delta)} (${formatPercent(row.percent)}), ${
+                  direction === 'positive' ? 'increase' : direction === 'negative' ? 'decrease' : 'no change'
+                }, ${
+                  deltaPercentOfMax === null
+                    ? 'comparison unavailable'
+                    : deltaStats.maxAbs === 0
+                    ? 'all districts unchanged'
+                    : `${Math.round(deltaPercentOfMax)} percent of the observed change range`
+                }.`;
+                const percentAriaLabel = `${districtLabel} percent delta ${formatPercent(row.percent)}, ${
+                  direction === 'positive' ? 'increase' : direction === 'negative' ? 'decrease' : 'no change'
+                }, ${
+                  percentPercentOfMax === null
+                    ? 'comparison unavailable'
+                    : percentStats.maxAbs === 0
+                    ? 'all districts unchanged'
+                    : `${Math.round(percentPercentOfMax)} percent of the observed change range`
+                }.`;
 
-              return (
-                <tr key={row.iso} className="border-t fc-divider">
-                  <td className="py-2 pr-2 fc-text-primary">{districtLabel}</td>
-                  <td className="py-2 text-right tabular-nums fc-text-secondary">{formatTWh(row.baselineValue)}</td>
-                  <td className="py-2 text-right tabular-nums fc-text-primary">{formatTWh(row.scenarioValue)}</td>
-                  <td className="py-2 text-right tabular-nums fc-text-tertiary">
-                    <div className="flex w-full flex-col items-end gap-1">
-                      <span>{formatTWh(row.delta)}</span>
-                      <DivergingMicroBar
-                        className="mt-0.5"
-                        percent={deltaPercentOfMax}
-                        direction={direction}
-                        ariaLabel={deltaAriaLabel}
-                        tooltip={tooltip}
-                        neutralClassName="opacity-60"
-                      />
-                    </div>
-                  </td>
-                  <td className="py-2 text-right tabular-nums fc-text-tertiary">
-                    <div className="flex w-full flex-col items-end gap-1">
-                      <span>{formatPercent(row.percent)}</span>
-                      <DivergingMicroBar
-                        className="mt-0.5"
-                        percent={percentPercentOfMax}
-                        direction={direction}
-                        ariaLabel={percentAriaLabel}
-                        tooltip={tooltip}
-                        neutralClassName="opacity-60"
-                      />
-                    </div>
-                  </td>
-                </tr>
-              );
+                return (
+                  <tr key={row.iso} className="border-t fc-divider">
+                    <td className="py-2 pr-2 fc-text-primary">{districtLabel}</td>
+                    <td className="py-2 text-right tabular-nums fc-text-secondary">
+                      <div className="flex w-full flex-col items-end gap-1.5">
+                        <span>{formatTWh(row.baselineValue)}</span>
+                        <LinearMicroBar
+                          percent={baselinePercentOfRange}
+                          tooltip={`${
+                            baselinePercentOfRange === null
+                              ? 'No data'
+                              : `${Math.round(baselinePercentOfRange)}% of range · ${formatTWh(row.baselineValue)}`
+                          }`}
+                          ariaLabel={`${districtLabel} baseline ${formatTWh(row.baselineValue)}, ${
+                            baselinePercentOfRange === null
+                              ? 'no comparison bar shown'
+                              : `${Math.round(baselinePercentOfRange)} percent of the observed range`
+                          }.`}
+                        />
+                      </div>
+                    </td>
+                    <td className="py-2 text-right tabular-nums fc-text-primary">
+                      <div className="flex w-full flex-col items-end gap-1.5">
+                        <span>{formatTWh(row.scenarioValue)}</span>
+                        <LinearMicroBar
+                          percent={scenarioPercentOfRange}
+                          tooltip={`${
+                            scenarioPercentOfRange === null
+                              ? 'No data'
+                              : `${Math.round(scenarioPercentOfRange)}% of range · ${formatTWh(row.scenarioValue)}`
+                          }`}
+                          ariaLabel={`${districtLabel} scenario ${formatTWh(row.scenarioValue)}, ${
+                            scenarioPercentOfRange === null
+                              ? 'no comparison bar shown'
+                              : `${Math.round(scenarioPercentOfRange)} percent of the observed range`
+                          }.`}
+                        />
+                      </div>
+                    </td>
+                    <td className="py-2 text-right tabular-nums fc-text-tertiary">
+                      <div className="flex w-full flex-col items-end gap-1.5">
+                        <span>{formatTWh(row.delta)}</span>
+                        <DivergingMicroBar
+                          percent={deltaPercentOfMax}
+                          direction={direction}
+                          ariaLabel={deltaAriaLabel}
+                          tooltip={deltaTooltip}
+                          neutralBarClassName="bg-white/40"
+                        />
+                      </div>
+                    </td>
+                    <td className="py-2 text-right tabular-nums fc-text-tertiary">
+                      <div className="flex w-full flex-col items-end gap-1.5">
+                        <span>{formatPercent(row.percent)}</span>
+                        <DivergingMicroBar
+                          percent={percentPercentOfMax}
+                          direction={direction}
+                          ariaLabel={percentAriaLabel}
+                          tooltip={percentTooltip}
+                          neutralBarClassName="bg-white/40"
+                        />
+                      </div>
+                    </td>
+                  </tr>
+                );
             })}
+
             {sortedRows.length === 0 ? (
               <tr>
                 <td colSpan={5} className="py-6 text-center fc-text-tertiary">

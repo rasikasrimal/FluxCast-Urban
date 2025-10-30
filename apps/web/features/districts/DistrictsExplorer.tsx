@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import { formatPercent, formatTWh } from '@/lib/formats';
 import { useDistrictData } from '@/stores/district-data';
 import { LinearMicroBar } from '@/components/ui/micro-bar';
+import { getColumnStats } from '@/lib/stats';
 
 type SortColumn = 'district' | 'iso' | 'energy' | 'share';
 type SortDirection = 'asc' | 'desc';
@@ -13,12 +14,12 @@ export default function DistrictsExplorer() {
   const [sortColumn, setSortColumn] = useState<SortColumn>('energy');
   const [sortDirection, setSortDirection] = useState<SortDirection>('desc');
 
-  const { rows, total } = useMemo(() => {
+  const rows = useMemo(() => {
     if (features.length === 0) {
-      return { rows: [] as Array<{ iso: string; name: string; energy: number; share: number }>, total: 0 };
+      return [] as Array<{ iso: string; name: string; energy: number; share: number }>;
     }
     const totalEnergy = features.reduce((sum, feature) => sum + feature.properties.energy_twh, 0);
-    const mapped = features.map((feature) => {
+    return features.map((feature) => {
       const energy = feature.properties.energy_twh;
       return {
         iso: feature.properties.shapeISO,
@@ -27,7 +28,6 @@ export default function DistrictsExplorer() {
         share: totalEnergy === 0 ? 0 : (energy / totalEnergy) * 100,
       };
     });
-    return { rows: mapped, total: totalEnergy };
   }, [features]);
 
   const energyRanks = useMemo(() => {
@@ -73,6 +73,9 @@ export default function DistrictsExplorer() {
     if (sortColumn !== column) return '';
     return sortDirection === 'asc' ? ' ^' : ' v';
   };
+
+  const energyStats = useMemo(() => getColumnStats(rows, 'energy'), [rows]);
+  const shareStats = useMemo(() => getColumnStats(rows, 'share'), [rows]);
 
   if (error) {
     return (
@@ -151,36 +154,61 @@ export default function DistrictsExplorer() {
           </thead>
           <tbody>
             {sortedRows.map((row) => {
-              const energyPercent = total === 0 ? 0 : (row.energy / total) * 100;
               const rank = energyRanks.get(row.iso) ?? 0;
               const totalDistricts = rows.length;
-              const energyTooltip = `${row.name}: ${formatTWh(row.energy)} (Rank ${rank} of ${totalDistricts}) — ${energyPercent.toFixed(1)}% of national total ${formatTWh(total)}.`;
-              const energyAriaLabel = `${row.name} energy ${formatTWh(row.energy)}, rank ${rank} of ${totalDistricts}, representing ${energyPercent.toFixed(1)} percent of the national total.`;
-              const shareTooltip = `${row.name}: ${formatPercent(row.share)} share (Rank ${rank} of ${totalDistricts}) — based on national total ${formatTWh(total)}.`;
-              const shareAriaLabel = `${row.name} share ${formatPercent(row.share)}, rank ${rank} of ${totalDistricts}, relative to the national total.`;
+              const energyRange = energyStats.max - energyStats.min;
+              const shareRange = shareStats.max - shareStats.min;
+              const energyPercentOfRange =
+                Number.isFinite(row.energy) && Number.isFinite(energyStats.min) && Number.isFinite(energyStats.max)
+                  ? energyRange === 0
+                    ? 100
+                    : ((row.energy - energyStats.min) / (energyRange || 1)) * 100
+                  : null;
+              const sharePercentOfRange =
+                Number.isFinite(row.share) && Number.isFinite(shareStats.min) && Number.isFinite(shareStats.max)
+                  ? shareRange === 0
+                    ? 100
+                    : ((row.share - shareStats.min) / (shareRange || 1)) * 100
+                  : null;
+              const energyAriaLabel = `${row.name} energy ${formatTWh(row.energy)}, rank ${rank} of ${totalDistricts}, ${
+                energyPercentOfRange === null
+                  ? 'no comparison bar shown'
+                  : `${Math.round(energyPercentOfRange)} percent of the observed range`
+              }.`;
+              const shareAriaLabel = `${row.name} share ${formatPercent(row.share)}, rank ${rank} of ${totalDistricts}, ${
+                sharePercentOfRange === null
+                  ? 'no comparison bar shown'
+                  : `${Math.round(sharePercentOfRange)} percent of the observed range`
+              }.`;
               return (
                 <tr key={row.iso} className="border-t fc-divider">
                   <td className="py-2 pr-2 fc-text-primary">{row.name}</td>
                   <td className="py-2 text-right tabular-nums fc-text-secondary">{row.iso}</td>
                   <td className="py-2 text-right tabular-nums fc-text-primary">
-                    <div className="flex w-full flex-col items-end gap-1">
+                    <div className="flex w-full flex-col items-end gap-1.5">
                       <span>{formatTWh(row.energy)}</span>
                       <LinearMicroBar
-                        className="mt-0.5"
-                        percent={energyPercent}
+                        percent={energyPercentOfRange}
+                        tooltip={`${
+                          energyPercentOfRange === null
+                            ? 'No data'
+                            : `${Math.round(energyPercentOfRange)}% of range · ${formatTWh(row.energy)}`
+                        }`}
                         ariaLabel={energyAriaLabel}
-                        tooltip={energyTooltip}
                       />
                     </div>
                   </td>
                   <td className="py-2 text-right tabular-nums fc-text-tertiary">
-                    <div className="flex w-full flex-col items-end gap-1">
+                    <div className="flex w-full flex-col items-end gap-1.5">
                       <span>{formatPercent(row.share)}</span>
                       <LinearMicroBar
-                        className="mt-0.5"
-                        percent={row.share}
+                        percent={sharePercentOfRange}
+                        tooltip={`${
+                          sharePercentOfRange === null
+                            ? 'No data'
+                            : `${Math.round(sharePercentOfRange)}% of range · ${formatPercent(row.share)}`
+                        }`}
                         ariaLabel={shareAriaLabel}
-                        tooltip={shareTooltip}
                       />
                     </div>
                   </td>
