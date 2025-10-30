@@ -1,7 +1,6 @@
 'use client';
 
 import { useMemo } from 'react';
-import LoadHeatmap from '@/components/charts/LoadHeatmap';
 import { formatPercent, formatTWh } from '@/lib/formats';
 import { useDistrictData } from '@/stores/district-data';
 
@@ -37,19 +36,7 @@ export default function DistrictsExplorer() {
   }
 
   return (
-    <div className="grid grid-cols-1 gap-6 xl:grid-cols-[1.1fr_0.9fr]">
-      <div className="rounded-lg border border-slate-200 bg-white p-4">
-        <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <h2 className="text-lg font-semibold text-slate-900">District choropleth</h2>
-            <p className="text-xs text-slate-500">Interactive map of Sri Lanka districts with synthetic load estimates.</p>
-          </div>
-          {isLoading ? <span className="text-xs text-slate-500">Loading GeoJSON…</span> : null}
-        </div>
-        <div className="mt-4">
-          <LoadHeatmap features={features} />
-        </div>
-      </div>
+    <div className="flex flex-col gap-6">
       <div className="rounded-lg border border-slate-200 bg-white p-4">
         <h2 className="text-lg font-semibold text-slate-900">District ranking</h2>
         <p className="text-xs text-slate-500">Ordered by estimated annual energy consumption.</p>
