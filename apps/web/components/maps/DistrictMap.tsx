@@ -158,6 +158,15 @@ export default function DistrictMap({ totalEnergy }: DistrictMapProps) {
       attributionControl: false,
     });
 
+    map.scrollZoom.disable();
+    map.boxZoom.disable();
+    map.dragPan.disable();
+    map.dragRotate.disable();
+    map.keyboard?.disable?.();
+    map.doubleClickZoom.disable();
+    map.touchZoomRotate.disable();
+    map.touchPitch?.disable?.();
+
     mapRef.current = map;
     appliedThemeRef.current = themeRef.current;
 
@@ -439,7 +448,7 @@ export default function DistrictMap({ totalEnergy }: DistrictMapProps) {
       ) : null}
       <div
         className={clsx(
-          'pointer-events-none absolute left-4 top-4 z-10 flex flex-col gap-1 rounded-lg border border-white/10 bg-black/70 px-3 py-2 text-[11px] text-gray-300 shadow-[0_0_12px_rgba(59,189,248,0.18)] backdrop-blur transition-colors duration-300',
+          'pointer-events-none absolute right-4 top-4 z-10 flex flex-col gap-1 rounded-lg border border-white/10 bg-black/70 px-3 py-2 text-[11px] text-gray-300 shadow-[0_0_12px_rgba(59,189,248,0.18)] backdrop-blur transition-colors duration-300',
         )}
       >
         <span className="font-semibold uppercase tracking-[0.22em] text-white">Energy Scale</span>
