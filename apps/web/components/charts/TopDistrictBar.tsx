@@ -22,7 +22,7 @@ export default function TopDistrictBar({ features, totalEnergy }: TopDistrictBar
   }, [features]);
 
   return (
-    <section className="flex flex-col gap-4 rounded-3xl border border-white/10 bg-[#0A0A0A] px-5 py-6 text-white shadow-[0_0_20px_rgba(59,130,246,0.08)]">
+    <section className="flex flex-col gap-4 rounded-3xl fc-surface px-5 py-6 text-white">
       <header className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h2 className="text-base font-semibold text-white">Top 5 Districts</h2>

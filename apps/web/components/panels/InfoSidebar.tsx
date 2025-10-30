@@ -128,7 +128,7 @@ export default function InfoSidebar({ totalEnergy, meanEnergy, selected }: InfoS
   }, [features, meanEnergy, selected, totalEnergy]);
 
   return (
-    <aside className="flex h-full flex-col gap-4 rounded-3xl border border-white/10 bg-[#0A0A0A] p-6 text-white shadow-[0_0_20px_rgba(59,130,246,0.08)]">
+    <aside className="flex h-full flex-col gap-4 rounded-3xl fc-surface p-6 text-white">
       {!selected ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center text-sm text-gray-400">
           <span className="rounded-full bg-white/10 px-3 py-1 text-xs font-medium uppercase tracking-[0.18em] text-white">
@@ -157,7 +157,7 @@ export default function InfoSidebar({ totalEnergy, meanEnergy, selected }: InfoS
             </p>
           </header>
 
-          <div className="flex flex-col gap-3 rounded-2xl border border-white/10 bg-black/40 p-4 text-sm text-white">
+          <div className="flex flex-col gap-3 rounded-2xl bg-black/40 p-4 text-sm text-white">
             <div className="flex items-center justify-between">
               <span className="text-xs uppercase tracking-[0.18em] text-gray-400">Energy</span>
               <span className="text-lg font-semibold text-[#6FDA44]">{formatTWh(selected.properties.energy_twh)}</span>
