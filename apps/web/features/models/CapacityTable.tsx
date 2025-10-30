@@ -1,8 +1,9 @@
-﻿'use client';
+'use client';
 
 import { useMemo } from 'react';
 import { formatPercent, formatTWh } from '@/lib/formats';
 import { useDistrictData } from '@/stores/district-data';
+import { LinearMicroBar } from '@/components/ui/micro-bar';
 
 type Bucket = {
   range: string;
@@ -40,6 +41,22 @@ export default function CapacityTable() {
     return { values, total, mean, median, buckets };
   }, [features]);
 
+  const topFive = useMemo(
+    () =>
+      [...features]
+        .sort((a, b) => b.properties.energy_twh - a.properties.energy_twh)
+        .slice(0, 5),
+    [features],
+  );
+
+  const topFiveRanks = useMemo(() => {
+    const map = new Map<string, number>();
+    topFive.forEach((district, index) => {
+      map.set(district.properties.shapeISO, index + 1);
+    });
+    return map;
+  }, [topFive]);
+
   if (error) {
     return (
       <section className="flex flex-col gap-3 rounded-lg border border-rose-200 bg-rose-50 p-6 text-rose-700">
@@ -70,10 +87,6 @@ export default function CapacityTable() {
       </section>
     );
   }
-
-  const topFive = [...features]
-    .sort((a, b) => b.properties.energy_twh - a.properties.energy_twh)
-    .slice(0, 5);
 
   return (
     <section className="flex flex-col gap-6 rounded-lg fc-surface p-6 text-white">
@@ -130,13 +143,46 @@ export default function CapacityTable() {
           </thead>
           <tbody>
             {topFive.map((district) => {
-              const share = rows.total === 0 ? 0 : (district.properties.energy_twh / rows.total) * 100;
+              const energy = district.properties.energy_twh;
+              const share = rows.total === 0 ? 0 : (energy / rows.total) * 100;
+              const rank = topFiveRanks.get(district.properties.shapeISO) ?? 0;
+              const energyPercent = rows.total === 0 ? 0 : (energy / rows.total) * 100;
+              const energyTooltip = `${district.properties.shapeName}: ${formatTWh(energy)} (Rank ${rank} of ${topFive.length}) — ${energyPercent.toFixed(1)}% of national total ${formatTWh(rows.total)}.`;
+              const shareTooltip = `${district.properties.shapeName}: ${formatPercent(share)} share (Rank ${rank} of ${topFive.length}) — based on national total ${formatTWh(rows.total)}.`;
+              const energyAriaLabel = `${district.properties.shapeName} energy ${formatTWh(energy)}, rank ${rank} of ${topFive.length}, representing ${energyPercent.toFixed(1)} percent of the national total.`;
+              const shareAriaLabel = `${district.properties.shapeName} share ${formatPercent(share)}, rank ${rank} of ${topFive.length}, relative to the national total.`;
+
               return (
                 <tr key={district.properties.shapeISO} className="border-t fc-divider">
                   <td className="py-2 pr-2 text-white">{district.properties.shapeName}</td>
                   <td className="py-2 text-right tabular-nums text-white">{district.properties.shapeISO}</td>
-                  <td className="py-2 text-right tabular-nums text-white">{formatTWh(district.properties.energy_twh)}</td>
-                  <td className="py-2 text-right tabular-nums text-white">{formatPercent(share)}</td>
+                  <td className="py-2 text-right tabular-nums text-white">
+                    <div className="flex w-full flex-col items-end gap-1">
+                      <span>{formatTWh(energy)}</span>
+                      <LinearMicroBar
+                        className="mt-0.5"
+                        percent={energyPercent}
+                        ariaLabel={energyAriaLabel}
+                        tooltip={energyTooltip}
+                        marker={
+                          <span className="rounded-full bg-black/80 px-1.5 text-[9px] font-semibold uppercase tracking-wide text-white">
+                            {district.properties.shapeISO}
+                          </span>
+                        }
+                      />
+                    </div>
+                  </td>
+                  <td className="py-2 text-right tabular-nums text-white">
+                    <div className="flex w-full flex-col items-end gap-1">
+                      <span>{formatPercent(share)}</span>
+                      <LinearMicroBar
+                        className="mt-0.5"
+                        percent={share}
+                        ariaLabel={shareAriaLabel}
+                        tooltip={shareTooltip}
+                      />
+                    </div>
+                  </td>
                 </tr>
               );
             })}

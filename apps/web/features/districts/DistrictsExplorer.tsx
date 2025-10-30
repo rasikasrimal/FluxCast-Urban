@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react';
 import { formatPercent, formatTWh } from '@/lib/formats';
 import { useDistrictData } from '@/stores/district-data';
+import { LinearMicroBar } from '@/components/ui/micro-bar';
 
 type SortColumn = 'district' | 'iso' | 'energy' | 'share';
 type SortDirection = 'asc' | 'desc';
@@ -12,20 +13,32 @@ export default function DistrictsExplorer() {
   const [sortColumn, setSortColumn] = useState<SortColumn>('energy');
   const [sortDirection, setSortDirection] = useState<SortDirection>('desc');
 
-  const rows = useMemo(() => {
-    if (features.length === 0) return [];
-    const total = features.reduce((sum, feature) => sum + feature.properties.energy_twh, 0);
-    return [...features]
-      .map((feature) => {
-        const energy = feature.properties.energy_twh;
-        return {
-          iso: feature.properties.shapeISO,
-          name: feature.properties.shapeName,
-          energy,
-          share: total === 0 ? 0 : (energy / total) * 100,
-        };
-      });
+  const { rows, total } = useMemo(() => {
+    if (features.length === 0) {
+      return { rows: [] as Array<{ iso: string; name: string; energy: number; share: number }>, total: 0 };
+    }
+    const totalEnergy = features.reduce((sum, feature) => sum + feature.properties.energy_twh, 0);
+    const mapped = features.map((feature) => {
+      const energy = feature.properties.energy_twh;
+      return {
+        iso: feature.properties.shapeISO,
+        name: feature.properties.shapeName,
+        energy,
+        share: totalEnergy === 0 ? 0 : (energy / totalEnergy) * 100,
+      };
+    });
+    return { rows: mapped, total: totalEnergy };
   }, [features]);
+
+  const energyRanks = useMemo(() => {
+    const map = new Map<string, number>();
+    [...rows]
+      .sort((a, b) => b.energy - a.energy)
+      .forEach((row, index) => {
+        map.set(row.iso, index + 1);
+      });
+    return map;
+  }, [rows]);
 
   const sortedRows = useMemo(() => {
     const mapped = [...rows];
@@ -137,14 +150,43 @@ export default function DistrictsExplorer() {
             </tr>
           </thead>
           <tbody>
-            {sortedRows.map((row) => (
-              <tr key={row.iso} className="border-t fc-divider">
-                <td className="py-2 pr-2 fc-text-primary">{row.name}</td>
-                <td className="py-2 text-right tabular-nums fc-text-secondary">{row.iso}</td>
-                <td className="py-2 text-right tabular-nums fc-text-primary">{formatTWh(row.energy)}</td>
-                <td className="py-2 text-right tabular-nums fc-text-tertiary">{formatPercent(row.share)}</td>
-              </tr>
-            ))}
+            {sortedRows.map((row) => {
+              const energyPercent = total === 0 ? 0 : (row.energy / total) * 100;
+              const rank = energyRanks.get(row.iso) ?? 0;
+              const totalDistricts = rows.length;
+              const energyTooltip = `${row.name}: ${formatTWh(row.energy)} (Rank ${rank} of ${totalDistricts}) — ${energyPercent.toFixed(1)}% of national total ${formatTWh(total)}.`;
+              const energyAriaLabel = `${row.name} energy ${formatTWh(row.energy)}, rank ${rank} of ${totalDistricts}, representing ${energyPercent.toFixed(1)} percent of the national total.`;
+              const shareTooltip = `${row.name}: ${formatPercent(row.share)} share (Rank ${rank} of ${totalDistricts}) — based on national total ${formatTWh(total)}.`;
+              const shareAriaLabel = `${row.name} share ${formatPercent(row.share)}, rank ${rank} of ${totalDistricts}, relative to the national total.`;
+              return (
+                <tr key={row.iso} className="border-t fc-divider">
+                  <td className="py-2 pr-2 fc-text-primary">{row.name}</td>
+                  <td className="py-2 text-right tabular-nums fc-text-secondary">{row.iso}</td>
+                  <td className="py-2 text-right tabular-nums fc-text-primary">
+                    <div className="flex w-full flex-col items-end gap-1">
+                      <span>{formatTWh(row.energy)}</span>
+                      <LinearMicroBar
+                        className="mt-0.5"
+                        percent={energyPercent}
+                        ariaLabel={energyAriaLabel}
+                        tooltip={energyTooltip}
+                      />
+                    </div>
+                  </td>
+                  <td className="py-2 text-right tabular-nums fc-text-tertiary">
+                    <div className="flex w-full flex-col items-end gap-1">
+                      <span>{formatPercent(row.share)}</span>
+                      <LinearMicroBar
+                        className="mt-0.5"
+                        percent={row.share}
+                        ariaLabel={shareAriaLabel}
+                        tooltip={shareTooltip}
+                      />
+                    </div>
+                  </td>
+                </tr>
+              );
+            })}
             {sortedRows.length === 0 ? (
               <tr>
                 <td colSpan={4} className="py-6 text-center fc-text-tertiary">

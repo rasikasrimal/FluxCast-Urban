@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import { formatPercent, formatTWh } from '@/lib/formats';
 import type { DistrictEnergyFeature } from '@/lib/types';
 import { useDistrictData } from '@/stores/district-data';
+import { DivergingMicroBar } from '@/components/ui/micro-bar';
 
 type ScenarioFeature = {
   baseline: DistrictEnergyFeature;
@@ -106,6 +107,16 @@ export default function ScenarioPanel() {
     });
     return rows;
   }, [tableRows, sortColumn, sortDirection]);
+
+  const maxAbsDelta = useMemo(() => {
+    if (tableRows.length === 0) return 0;
+    return tableRows.reduce((max, row) => Math.max(max, Math.abs(row.delta)), 0);
+  }, [tableRows]);
+
+  const maxAbsPercent = useMemo(() => {
+    if (tableRows.length === 0) return 0;
+    return tableRows.reduce((max, row) => Math.max(max, Math.abs(row.percent)), 0);
+  }, [tableRows]);
 
   const handleSort = (column: SortColumn) => {
     setSortColumn((currentColumn) => {
@@ -260,15 +271,55 @@ export default function ScenarioPanel() {
             </tr>
           </thead>
           <tbody>
-            {sortedRows.map((row) => (
-              <tr key={row.iso} className="border-t fc-divider">
-                <td className="py-2 pr-2 fc-text-primary">{row.name}</td>
-                <td className="py-2 text-right tabular-nums fc-text-secondary">{formatTWh(row.baselineValue)}</td>
-                <td className="py-2 text-right tabular-nums fc-text-primary">{formatTWh(row.scenarioValue)}</td>
-                <td className="py-2 text-right tabular-nums fc-text-tertiary">{formatTWh(row.delta)}</td>
-                <td className="py-2 text-right tabular-nums fc-text-tertiary">{formatPercent(row.percent)}</td>
-              </tr>
-            ))}
+            {sortedRows.map((row) => {
+              const districtLabel = row.name;
+              const deltaPercentOfMax = maxAbsDelta === 0 ? 0 : (Math.abs(row.delta) / maxAbsDelta) * 100;
+              const percentPercentOfMax = maxAbsPercent === 0 ? 0 : (Math.abs(row.percent) / maxAbsPercent) * 100;
+              const hasChange = maxAbsDelta !== 0 && row.delta !== 0;
+              const direction = hasChange ? (row.delta > 0 ? 'positive' : 'negative') : 'neutral';
+              const tooltip = hasChange
+                ? `${districtLabel}: Baseline ${formatTWh(row.baselineValue)} → Scenario ${formatTWh(row.scenarioValue)}. Delta ${formatTWh(row.delta)} (${formatPercent(row.percent)}).`
+                : 'No change — baseline and scenario values are identical.';
+              const relativePosition = hasChange
+                ? `${Math.round(deltaPercentOfMax)}% of the largest change`
+                : 'no change compared to peers';
+              const deltaAriaLabel = `${districtLabel} scenario delta ${formatTWh(row.delta)} (${formatPercent(row.percent)}), ${direction === 'positive' ? 'increase' : direction === 'negative' ? 'decrease' : 'no change'}, ${relativePosition}.`;
+              const percentAriaLabel = `${districtLabel} percent delta ${formatPercent(row.percent)}, ${direction === 'positive' ? 'increase' : direction === 'negative' ? 'decrease' : 'no change'}, ${relativePosition}.`;
+
+              return (
+                <tr key={row.iso} className="border-t fc-divider">
+                  <td className="py-2 pr-2 fc-text-primary">{districtLabel}</td>
+                  <td className="py-2 text-right tabular-nums fc-text-secondary">{formatTWh(row.baselineValue)}</td>
+                  <td className="py-2 text-right tabular-nums fc-text-primary">{formatTWh(row.scenarioValue)}</td>
+                  <td className="py-2 text-right tabular-nums fc-text-tertiary">
+                    <div className="flex w-full flex-col items-end gap-1">
+                      <span>{formatTWh(row.delta)}</span>
+                      <DivergingMicroBar
+                        className="mt-0.5"
+                        percent={deltaPercentOfMax}
+                        direction={direction}
+                        ariaLabel={deltaAriaLabel}
+                        tooltip={tooltip}
+                        neutralClassName="opacity-60"
+                      />
+                    </div>
+                  </td>
+                  <td className="py-2 text-right tabular-nums fc-text-tertiary">
+                    <div className="flex w-full flex-col items-end gap-1">
+                      <span>{formatPercent(row.percent)}</span>
+                      <DivergingMicroBar
+                        className="mt-0.5"
+                        percent={percentPercentOfMax}
+                        direction={direction}
+                        ariaLabel={percentAriaLabel}
+                        tooltip={tooltip}
+                        neutralClassName="opacity-60"
+                      />
+                    </div>
+                  </td>
+                </tr>
+              );
+            })}
             {sortedRows.length === 0 ? (
               <tr>
                 <td colSpan={5} className="py-6 text-center fc-text-tertiary">
