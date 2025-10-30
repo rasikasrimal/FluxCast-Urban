@@ -152,9 +152,9 @@ export default function CapacityTable() {
         <table className="w-full table-fixed border-collapse text-sm">
           <thead>
             <tr className="text-left text-xs uppercase tracking-wide text-white">
-              <th className="w-1/3 pb-2">Range (TWh)</th>
-              <th className="w-1/3 pb-2 text-right">Districts</th>
-              <th className="w-1/3 pb-2 text-right">Share</th>
+              <th className="w-1/3 pb-2 px-6">Range (TWh)</th>
+              <th className="w-1/3 pb-2 px-6 text-right">Districts</th>
+              <th className="w-1/3 pb-2 px-6 text-right">Share</th>
             </tr>
           </thead>
           <tbody>
@@ -171,41 +171,43 @@ export default function CapacityTable() {
                     ? 100
                     : ((bucket.share - bucketShareStats.min) / ((bucketShareStats.max - bucketShareStats.min) || 1)) * 100
                   : null;
+              const districtBarPercent = bucket.districts === 0 ? null : districtPercentOfRange;
+              const shareBarPercent = bucket.share === 0 ? null : sharePercentOfRange;
               return (
                 <tr key={bucket.range} className="border-t fc-divider">
-                  <td className="py-2 text-white">{bucket.range}</td>
-                  <td className="py-2 text-right tabular-nums text-white">
+                  <td className="py-2 px-6 text-white">{bucket.range}</td>
+                  <td className="py-2 px-6 text-right tabular-nums text-white">
                     <div className="flex w-full flex-col items-end gap-1.5">
                       <span>{bucket.districts}</span>
                       <LinearMicroBar
-                        percent={districtPercentOfRange}
+                        percent={districtBarPercent}
                         tooltip={`${
-                          districtPercentOfRange === null
+                          districtBarPercent === null
                             ? 'No data'
-                            : `${Math.round(districtPercentOfRange)}% of range · ${bucket.districts}`
+                            : `${Math.round(districtPercentOfRange ?? 0)}% of range · ${bucket.districts}`
                         }`}
                         ariaLabel={`${bucket.range} bucket districts ${bucket.districts}, ${
-                          districtPercentOfRange === null
+                          districtBarPercent === null
                             ? 'no comparison bar shown'
-                            : `${Math.round(districtPercentOfRange)} percent of the observed range`
+                            : `${Math.round(districtPercentOfRange ?? 0)} percent of the observed range`
                         }.`}
                       />
                     </div>
                   </td>
-                  <td className="py-2 text-right tabular-nums text-white">
+                  <td className="py-2 px-6 text-right tabular-nums text-white">
                     <div className="flex w-full flex-col items-end gap-1.5">
                       <span>{formatPercent(bucket.share)}</span>
                       <LinearMicroBar
-                        percent={sharePercentOfRange}
+                        percent={shareBarPercent}
                         tooltip={`${
-                          sharePercentOfRange === null
+                          shareBarPercent === null
                             ? 'No data'
-                            : `${Math.round(sharePercentOfRange)}% of range · ${formatPercent(bucket.share)}`
+                            : `${Math.round(sharePercentOfRange ?? 0)}% of range · ${formatPercent(bucket.share)}`
                         }`}
                         ariaLabel={`${bucket.range} bucket share ${formatPercent(bucket.share)}, ${
-                          sharePercentOfRange === null
+                          shareBarPercent === null
                             ? 'no comparison bar shown'
-                            : `${Math.round(sharePercentOfRange)} percent of the observed range`
+                            : `${Math.round(sharePercentOfRange ?? 0)} percent of the observed range`
                         }.`}
                       />
                     </div>
@@ -221,10 +223,10 @@ export default function CapacityTable() {
         <table className="w-full table-fixed border-collapse text-sm">
           <thead>
             <tr className="text-left text-xs uppercase tracking-wide text-white">
-              <th className="w-2/5 pb-2">Top districts</th>
-              <th className="w-1/5 pb-2 text-right">ISO</th>
-              <th className="w-1/5 pb-2 text-right">Energy</th>
-              <th className="w-1/5 pb-2 text-right">Share</th>
+              <th className="w-2/5 pb-2 px-6">Top districts</th>
+              <th className="w-1/5 pb-2 px-6 text-right">ISO</th>
+              <th className="w-1/5 pb-2 px-6 text-right">Energy</th>
+              <th className="w-1/5 pb-2 px-6 text-right">Share</th>
             </tr>
           </thead>
           <tbody>
@@ -245,24 +247,27 @@ export default function CapacityTable() {
                     : ((district.share - topShareStats.min) / (shareRange || 1)) * 100
                   : null;
 
+              const energyBarPercent = district.energy === 0 ? null : energyPercentOfRange;
+              const shareBarPercent = district.share === 0 ? null : sharePercentOfRange;
+
               return (
                 <tr key={district.iso} className="border-t fc-divider">
-                  <td className="py-2 pr-2 text-white">{district.name}</td>
-                  <td className="py-2 text-right tabular-nums text-white">{district.iso}</td>
-                  <td className="py-2 text-right tabular-nums text-white">
+                  <td className="py-2 px-6 text-white">{district.name}</td>
+                  <td className="py-2 px-6 text-right tabular-nums text-white">{district.iso}</td>
+                  <td className="py-2 px-6 text-right tabular-nums text-white">
                     <div className="flex w-full flex-col items-end gap-1.5">
                       <span>{formatTWh(district.energy)}</span>
                       <LinearMicroBar
-                        percent={energyPercentOfRange}
+                        percent={energyBarPercent}
                         tooltip={`${
-                          energyPercentOfRange === null
+                          energyBarPercent === null
                             ? 'No data'
-                            : `${Math.round(energyPercentOfRange)}% of range · ${formatTWh(district.energy)}`
+                            : `${Math.round(energyPercentOfRange ?? 0)}% of range · ${formatTWh(district.energy)}`
                         }`}
                         ariaLabel={`${district.name} energy ${formatTWh(district.energy)}, rank ${rank} of ${topRows.length}, ${
-                          energyPercentOfRange === null
+                          energyBarPercent === null
                             ? 'no comparison bar shown'
-                            : `${Math.round(energyPercentOfRange)} percent of the observed range`
+                            : `${Math.round(energyPercentOfRange ?? 0)} percent of the observed range`
                         }.`}
                         marker={
                           <span className="rounded-full bg-black/80 px-1.5 text-[9px] font-semibold uppercase tracking-wide text-white">
@@ -272,20 +277,20 @@ export default function CapacityTable() {
                       />
                     </div>
                   </td>
-                  <td className="py-2 text-right tabular-nums text-white">
+                  <td className="py-2 px-6 text-right tabular-nums text-white">
                     <div className="flex w-full flex-col items-end gap-1.5">
                       <span>{formatPercent(district.share)}</span>
                       <LinearMicroBar
-                        percent={sharePercentOfRange}
+                        percent={shareBarPercent}
                         tooltip={`${
-                          sharePercentOfRange === null
+                          shareBarPercent === null
                             ? 'No data'
-                            : `${Math.round(sharePercentOfRange)}% of range · ${formatPercent(district.share)}`
+                            : `${Math.round(sharePercentOfRange ?? 0)}% of range · ${formatPercent(district.share)}`
                         }`}
                         ariaLabel={`${district.name} share ${formatPercent(district.share)}, rank ${rank} of ${topRows.length}, ${
-                          sharePercentOfRange === null
+                          shareBarPercent === null
                             ? 'no comparison bar shown'
-                            : `${Math.round(sharePercentOfRange)} percent of the observed range`
+                            : `${Math.round(sharePercentOfRange ?? 0)} percent of the observed range`
                         }.`}
                       />
                     </div>

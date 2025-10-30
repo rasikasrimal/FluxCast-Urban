@@ -101,7 +101,7 @@ export default function DistrictsExplorer() {
           <thead>
             <tr className="text-left text-xs uppercase tracking-wide fc-text-secondary">
               <th
-                className="w-2/6 pb-2"
+                className="w-2/6 pb-2 px-6"
                 aria-sort={
                   sortColumn === 'district' ? (sortDirection === 'asc' ? 'ascending' : 'descending') : 'none'
                 }
@@ -115,7 +115,7 @@ export default function DistrictsExplorer() {
                 </button>
               </th>
               <th
-                className="w-1/6 pb-2 text-right"
+                className="w-1/6 pb-2 px-6 text-right"
                 aria-sort={sortColumn === 'iso' ? (sortDirection === 'asc' ? 'ascending' : 'descending') : 'none'}
               >
                 <button
@@ -127,7 +127,7 @@ export default function DistrictsExplorer() {
                 </button>
               </th>
               <th
-                className="w-1/3 pb-2 text-right"
+                className="w-1/3 pb-2 px-6 text-right"
                 aria-sort={sortColumn === 'energy' ? (sortDirection === 'asc' ? 'ascending' : 'descending') : 'none'}
               >
                 <button
@@ -139,7 +139,7 @@ export default function DistrictsExplorer() {
                 </button>
               </th>
               <th
-                className="w-1/6 pb-2 text-right"
+                className="w-1/6 pb-2 px-6 text-right"
                 aria-sort={sortColumn === 'share' ? (sortDirection === 'asc' ? 'ascending' : 'descending') : 'none'}
               >
                 <button
@@ -170,43 +170,45 @@ export default function DistrictsExplorer() {
                     ? 100
                     : ((row.share - shareStats.min) / (shareRange || 1)) * 100
                   : null;
+              const energyBarPercent = row.energy === 0 ? null : energyPercentOfRange;
+              const shareBarPercent = row.share === 0 ? null : sharePercentOfRange;
               const energyAriaLabel = `${row.name} energy ${formatTWh(row.energy)}, rank ${rank} of ${totalDistricts}, ${
-                energyPercentOfRange === null
+                energyBarPercent === null
                   ? 'no comparison bar shown'
-                  : `${Math.round(energyPercentOfRange)} percent of the observed range`
+                  : `${Math.round(energyPercentOfRange ?? 0)} percent of the observed range`
               }.`;
               const shareAriaLabel = `${row.name} share ${formatPercent(row.share)}, rank ${rank} of ${totalDistricts}, ${
-                sharePercentOfRange === null
+                shareBarPercent === null
                   ? 'no comparison bar shown'
-                  : `${Math.round(sharePercentOfRange)} percent of the observed range`
+                  : `${Math.round(sharePercentOfRange ?? 0)} percent of the observed range`
               }.`;
               return (
                 <tr key={row.iso} className="border-t fc-divider">
-                  <td className="py-2 pr-2 fc-text-primary">{row.name}</td>
-                  <td className="py-2 text-right tabular-nums fc-text-secondary">{row.iso}</td>
-                  <td className="py-2 text-right tabular-nums fc-text-primary">
+                  <td className="py-2 px-6 fc-text-primary">{row.name}</td>
+                  <td className="py-2 px-6 text-right tabular-nums fc-text-secondary">{row.iso}</td>
+                  <td className="py-2 px-6 text-right tabular-nums fc-text-primary">
                     <div className="flex w-full flex-col items-end gap-1.5">
                       <span>{formatTWh(row.energy)}</span>
                       <LinearMicroBar
-                        percent={energyPercentOfRange}
+                        percent={energyBarPercent}
                         tooltip={`${
-                          energyPercentOfRange === null
+                          energyBarPercent === null
                             ? 'No data'
-                            : `${Math.round(energyPercentOfRange)}% of range · ${formatTWh(row.energy)}`
+                            : `${Math.round(energyPercentOfRange ?? 0)}% of range · ${formatTWh(row.energy)}`
                         }`}
                         ariaLabel={energyAriaLabel}
                       />
                     </div>
                   </td>
-                  <td className="py-2 text-right tabular-nums fc-text-tertiary">
+                  <td className="py-2 px-6 text-right tabular-nums fc-text-tertiary">
                     <div className="flex w-full flex-col items-end gap-1.5">
                       <span>{formatPercent(row.share)}</span>
                       <LinearMicroBar
-                        percent={sharePercentOfRange}
+                        percent={shareBarPercent}
                         tooltip={`${
-                          sharePercentOfRange === null
+                          shareBarPercent === null
                             ? 'No data'
-                            : `${Math.round(sharePercentOfRange)}% of range · ${formatPercent(row.share)}`
+                            : `${Math.round(sharePercentOfRange ?? 0)}% of range · ${formatPercent(row.share)}`
                         }`}
                         ariaLabel={shareAriaLabel}
                       />
@@ -217,7 +219,7 @@ export default function DistrictsExplorer() {
             })}
             {sortedRows.length === 0 ? (
               <tr>
-                <td colSpan={4} className="py-6 text-center fc-text-tertiary">
+                <td colSpan={4} className="py-6 px-6 text-center fc-text-tertiary">
                   {isLoading ? 'Loading districts...' : 'No district data available.'}
                 </td>
               </tr>

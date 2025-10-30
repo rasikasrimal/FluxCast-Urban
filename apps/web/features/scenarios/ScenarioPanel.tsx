@@ -205,7 +205,7 @@ export default function ScenarioPanel() {
           <thead>
             <tr className="text-left text-xs uppercase tracking-wide fc-text-secondary">
               <th
-                className="w-2/6 pb-2"
+                className="w-2/6 pb-2 px-6"
                 aria-sort={sortColumn === 'district' ? (sortDirection === 'asc' ? 'ascending' : 'descending') : 'none'}
               >
                 <button
@@ -217,7 +217,7 @@ export default function ScenarioPanel() {
                 </button>
               </th>
               <th
-                className="w-1/6 pb-2 text-right"
+                className="w-1/6 pb-2 px-6 text-right"
                 aria-sort={sortColumn === 'baseline' ? (sortDirection === 'asc' ? 'ascending' : 'descending') : 'none'}
               >
                 <button
@@ -229,7 +229,7 @@ export default function ScenarioPanel() {
                 </button>
               </th>
               <th
-                className="w-1/6 pb-2 text-right"
+                className="w-1/6 pb-2 px-6 text-right"
                 aria-sort={sortColumn === 'scenario' ? (sortDirection === 'asc' ? 'ascending' : 'descending') : 'none'}
               >
                 <button
@@ -241,7 +241,7 @@ export default function ScenarioPanel() {
                 </button>
               </th>
               <th
-                className="w-1/6 pb-2 text-right"
+                className="w-1/6 pb-2 px-6 text-right"
                 aria-sort={sortColumn === 'delta' ? (sortDirection === 'asc' ? 'ascending' : 'descending') : 'none'}
               >
                 <button
@@ -253,7 +253,7 @@ export default function ScenarioPanel() {
                 </button>
               </th>
               <th
-                className="w-1/6 pb-2 text-right"
+                className="w-1/6 pb-2 px-6 text-right"
                 aria-sort={sortColumn === 'percent' ? (sortDirection === 'asc' ? 'ascending' : 'descending') : 'none'}
               >
                 <button
@@ -295,99 +295,103 @@ export default function ScenarioPanel() {
                     : percentStats.maxAbs === 0
                     ? 100
                     : null;
+                const baselineBarPercent = row.baselineValue === 0 ? null : baselinePercentOfRange;
+                const scenarioBarPercent = row.scenarioValue === 0 ? null : scenarioPercentOfRange;
+                const deltaBarPercent = row.delta === 0 ? null : deltaPercentOfMax;
+                const percentBarPercent = row.percent === 0 ? null : percentPercentOfMax;
                 const hasChange = Number.isFinite(deltaStats.maxAbs) && deltaStats.maxAbs !== 0 && row.delta !== 0;
                 const direction = hasChange ? (row.delta > 0 ? 'positive' : 'negative') : 'neutral';
                 const deltaTooltip =
-                  deltaPercentOfMax === null
+                  deltaBarPercent === null
                     ? 'No data'
                     : deltaStats.maxAbs === 0
                     ? `No change · ${formatTWh(row.delta)}`
-                    : `${Math.round(deltaPercentOfMax)}% of range · ${formatTWh(row.delta)}`;
+                    : `${Math.round(deltaPercentOfMax ?? 0)}% of range · ${formatTWh(row.delta)}`;
                 const percentTooltip =
-                  percentPercentOfMax === null
+                  percentBarPercent === null
                     ? 'No data'
                     : percentStats.maxAbs === 0
                     ? `No change · ${formatPercent(row.percent)}`
-                    : `${Math.round(percentPercentOfMax)}% of range · ${formatPercent(row.percent)}`;
+                    : `${Math.round(percentPercentOfMax ?? 0)}% of range · ${formatPercent(row.percent)}`;
                 const deltaAriaLabel = `${districtLabel} scenario delta ${formatTWh(row.delta)} (${formatPercent(row.percent)}), ${
                   direction === 'positive' ? 'increase' : direction === 'negative' ? 'decrease' : 'no change'
                 }, ${
-                  deltaPercentOfMax === null
-                    ? 'comparison unavailable'
+                  deltaBarPercent === null
+                    ? 'no comparison bar shown'
                     : deltaStats.maxAbs === 0
                     ? 'all districts unchanged'
-                    : `${Math.round(deltaPercentOfMax)} percent of the observed change range`
+                    : `${Math.round(deltaPercentOfMax ?? 0)} percent of the observed change range`
                 }.`;
                 const percentAriaLabel = `${districtLabel} percent delta ${formatPercent(row.percent)}, ${
                   direction === 'positive' ? 'increase' : direction === 'negative' ? 'decrease' : 'no change'
                 }, ${
-                  percentPercentOfMax === null
-                    ? 'comparison unavailable'
+                  percentBarPercent === null
+                    ? 'no comparison bar shown'
                     : percentStats.maxAbs === 0
                     ? 'all districts unchanged'
-                    : `${Math.round(percentPercentOfMax)} percent of the observed change range`
+                    : `${Math.round(percentPercentOfMax ?? 0)} percent of the observed change range`
                 }.`;
 
                 return (
                   <tr key={row.iso} className="border-t fc-divider">
-                    <td className="py-2 pr-2 fc-text-primary">{districtLabel}</td>
-                    <td className="py-2 text-right tabular-nums fc-text-secondary">
+                    <td className="py-2 px-6 fc-text-primary">{districtLabel}</td>
+                    <td className="py-2 px-6 text-right tabular-nums fc-text-secondary">
                       <div className="flex w-full flex-col items-end gap-1.5">
                         <span>{formatTWh(row.baselineValue)}</span>
                         <LinearMicroBar
-                          percent={baselinePercentOfRange}
+                          percent={baselineBarPercent}
                           tooltip={`${
-                            baselinePercentOfRange === null
+                            baselineBarPercent === null
                               ? 'No data'
-                              : `${Math.round(baselinePercentOfRange)}% of range · ${formatTWh(row.baselineValue)}`
+                              : `${Math.round(baselinePercentOfRange ?? 0)}% of range · ${formatTWh(row.baselineValue)}`
                           }`}
                           ariaLabel={`${districtLabel} baseline ${formatTWh(row.baselineValue)}, ${
-                            baselinePercentOfRange === null
+                            baselineBarPercent === null
                               ? 'no comparison bar shown'
-                              : `${Math.round(baselinePercentOfRange)} percent of the observed range`
+                              : `${Math.round(baselinePercentOfRange ?? 0)} percent of the observed range`
                           }.`}
                         />
                       </div>
                     </td>
-                    <td className="py-2 text-right tabular-nums fc-text-primary">
+                    <td className="py-2 px-6 text-right tabular-nums fc-text-primary">
                       <div className="flex w-full flex-col items-end gap-1.5">
                         <span>{formatTWh(row.scenarioValue)}</span>
                         <LinearMicroBar
-                          percent={scenarioPercentOfRange}
+                          percent={scenarioBarPercent}
                           tooltip={`${
-                            scenarioPercentOfRange === null
+                            scenarioBarPercent === null
                               ? 'No data'
-                              : `${Math.round(scenarioPercentOfRange)}% of range · ${formatTWh(row.scenarioValue)}`
+                              : `${Math.round(scenarioPercentOfRange ?? 0)}% of range · ${formatTWh(row.scenarioValue)}`
                           }`}
                           ariaLabel={`${districtLabel} scenario ${formatTWh(row.scenarioValue)}, ${
-                            scenarioPercentOfRange === null
+                            scenarioBarPercent === null
                               ? 'no comparison bar shown'
-                              : `${Math.round(scenarioPercentOfRange)} percent of the observed range`
+                              : `${Math.round(scenarioPercentOfRange ?? 0)} percent of the observed range`
                           }.`}
                         />
                       </div>
                     </td>
-                    <td className="py-2 text-right tabular-nums fc-text-tertiary">
+                    <td className="py-2 px-6 text-right tabular-nums fc-text-tertiary">
                       <div className="flex w-full flex-col items-end gap-1.5">
                         <span>{formatTWh(row.delta)}</span>
                         <DivergingMicroBar
-                          percent={deltaPercentOfMax}
+                          percent={deltaBarPercent}
                           direction={direction}
                           ariaLabel={deltaAriaLabel}
                           tooltip={deltaTooltip}
-                          neutralBarClassName="bg-white/40"
+                          neutralBarClassName="bg-white"
                         />
                       </div>
                     </td>
-                    <td className="py-2 text-right tabular-nums fc-text-tertiary">
+                    <td className="py-2 px-6 text-right tabular-nums fc-text-tertiary">
                       <div className="flex w-full flex-col items-end gap-1.5">
                         <span>{formatPercent(row.percent)}</span>
                         <DivergingMicroBar
-                          percent={percentPercentOfMax}
+                          percent={percentBarPercent}
                           direction={direction}
                           ariaLabel={percentAriaLabel}
                           tooltip={percentTooltip}
-                          neutralBarClassName="bg-white/40"
+                          neutralBarClassName="bg-white"
                         />
                       </div>
                     </td>
@@ -397,7 +401,7 @@ export default function ScenarioPanel() {
 
             {sortedRows.length === 0 ? (
               <tr>
-                <td colSpan={5} className="py-6 text-center fc-text-tertiary">
+                <td colSpan={5} className="py-6 px-6 text-center fc-text-tertiary">
                   {isLoading ? 'Loading scenario data...' : 'No district data available.'}
                 </td>
               </tr>

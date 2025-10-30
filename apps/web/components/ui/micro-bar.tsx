@@ -48,12 +48,12 @@ export function LinearMicroBar({
         className="group relative block w-full focus-visible:outline-none"
       >
         <div
-          className={clsx('h-1.5 w-full rounded-full bg-white/10', trackClassName)}
+          className={clsx('h-1 w-full rounded-full bg-white/15', trackClassName)}
           aria-hidden="true"
         >
           <div
             className={clsx(
-              'relative h-full rounded-full bg-white/60 transition-[width] duration-200 ease-out group-hover:bg-white/80 group-focus-visible:bg-white/80',
+              'relative h-full rounded-full bg-white transition-[width] duration-300 ease-out',
               clamped === 0 ? 'opacity-0' : 'opacity-100',
               barClassName,
             )}
@@ -116,13 +116,13 @@ export function DivergingMicroBar({
         className="group relative block w-full focus-visible:outline-none"
       >
         <div
-          className={clsx('relative h-1.5 w-full rounded-full bg-white/10', trackClassName)}
+          className={clsx('relative h-1 w-full rounded-full bg-white/15', trackClassName)}
           aria-hidden="true"
         >
           <span className="pointer-events-none absolute left-1/2 top-0 h-full w-px -translate-x-1/2 bg-white/30" />
           <div
             className={clsx(
-              'absolute left-1/2 top-0 h-full origin-left rounded-r-full bg-green-400 transition-[width] duration-200 ease-out group-hover:bg-green-300 group-focus-visible:bg-green-300',
+              'absolute left-1/2 top-0 h-full origin-left rounded-r-full bg-white transition-[width] duration-300 ease-out',
               positiveWidth === 0 ? 'opacity-0' : 'opacity-100',
               positiveClassName,
             )}
@@ -130,7 +130,7 @@ export function DivergingMicroBar({
           />
           <div
             className={clsx(
-              'absolute right-1/2 top-0 h-full origin-right rounded-l-full bg-red-400 transition-[width] duration-200 ease-out group-hover:bg-red-300 group-focus-visible:bg-red-300',
+              'absolute right-1/2 top-0 h-full origin-right rounded-l-full bg-white transition-[width] duration-300 ease-out',
               negativeWidth === 0 ? 'opacity-0' : 'opacity-100',
               negativeClassName,
             )}
@@ -139,7 +139,7 @@ export function DivergingMicroBar({
           {direction === 'neutral' && clamped > 0 ? (
             <div
               className={clsx(
-                'absolute left-1/2 top-0 h-full origin-left -translate-x-1/2 rounded-full bg-white/60 transition-[width] duration-200 ease-out',
+                'absolute left-1/2 top-0 h-full origin-left -translate-x-1/2 rounded-full bg-white transition-[width] duration-300 ease-out',
                 neutralBarClassName,
               )}
               style={{ width: clamped === 0 ? '0%' : `max(${clamped}%, 2px)` }}
