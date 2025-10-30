@@ -1,17 +1,27 @@
-@tailwind base;
+﻿@tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 :root {
   color-scheme: dark;
   font-feature-settings: 'tnum' 0;
+  --fc-color-background: #000000;
+  --fc-color-surface: #000000;
+  --fc-color-border: rgba(255, 255, 255, 0.12);
+  --fc-color-divider: rgba(148, 163, 184, 0.25);
+  --fc-color-text-primary: #f8fafc;
+  --fc-color-text-secondary: #ffffff;
+  --fc-color-text-tertiary: #ffffff;
+  --fc-color-accent: #38bdf8;
+  --fc-color-slider-track: rgba(148, 163, 184, 0.28);
+  --fc-color-border-muted: rgba(255, 255, 255, 0.1);
 }
 
 body {
   margin: 0;
-  background-color: #000000;
-  color: #ffffff;
-  font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  background-color: var(--fc-color-background);
+  color: var(--fc-color-text-primary);
+  font-family: 'Helvetica Neue', Helvetica, 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 }
 
 a {
@@ -30,7 +40,43 @@ button:disabled {
 
 @layer utilities {
   .border-muted {
-    border-color: rgba(255, 255, 255, 0.1);
+    border-color: var(--fc-color-border-muted);
+  }
+
+  .fc-surface {
+    background-color: var(--fc-color-surface);
+  }
+
+  .fc-border {
+    border-color: var(--fc-color-border);
+  }
+
+  .fc-divider {
+    border-color: var(--fc-color-divider);
+  }
+
+  .fc-text-primary {
+    color: var(--fc-color-text-primary);
+  }
+
+  .fc-text-secondary {
+    color: var(--fc-color-text-secondary);
+  }
+
+  .fc-text-tertiary {
+    color: var(--fc-color-text-tertiary);
+  }
+
+  .fc-text-accent {
+    color: var(--fc-color-accent);
+  }
+
+  .fc-accent {
+    accent-color: var(--fc-color-accent);
+  }
+
+  .fc-slider-track {
+    background-color: var(--fc-color-slider-track);
   }
 }
 
@@ -38,3 +84,4 @@ button:disabled {
 .mapboxgl-map {
   background: transparent !important;
 }
+

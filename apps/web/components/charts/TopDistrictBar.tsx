@@ -22,15 +22,15 @@ export default function TopDistrictBar({ features, totalEnergy }: TopDistrictBar
   }, [features]);
 
   return (
-    <section className="flex flex-col gap-4 rounded-3xl border border-white/10 bg-[#0A0A0A] px-5 py-6 text-white shadow-[0_0_20px_rgba(59,130,246,0.08)]">
+    <section className="flex flex-col gap-4 rounded-3xl fc-surface px-5 py-6 text-white">
       <header className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h2 className="text-base font-semibold text-white">Top 5 Districts</h2>
-          <p className="text-xs text-gray-400">
+          <p className="text-xs text-white">
             Ranked by estimated demand. Hover to reveal precise TWh and share of the national total.
           </p>
         </div>
-        <span className="rounded-full bg-white/10 px-3 py-1 text-xs font-medium uppercase tracking-[0.18em] text-gray-300">
+        <span className="rounded-full bg-white/10 px-3 py-1 text-xs font-medium uppercase tracking-[0.18em] text-white">
           Leaderboard
         </span>
       </header>
@@ -43,14 +43,14 @@ export default function TopDistrictBar({ features, totalEnergy }: TopDistrictBar
 
           return (
             <li key={feature.properties.shapeISO} className="group">
-              <div className="flex items-center justify-between text-xs font-medium uppercase tracking-[0.18em] text-gray-400">
+              <div className="flex items-center justify-between text-xs font-medium uppercase tracking-[0.18em] text-white">
                 <span>
                   #{index + 1}{' '}
                   <span className="text-white transition-colors duration-300 group-hover:text-[#38BDF8]">
                     {feature.properties.shapeName}
                   </span>
                 </span>
-                <span className="tabular-nums text-gray-500">{share}</span>
+                <span className="tabular-nums text-white">{share}</span>
               </div>
               <div className="mt-2 h-12 w-full overflow-hidden rounded-2xl border border-white/10 bg-white/5 transition-all duration-300 group-hover:border-[#38BDF8]/50 group-hover:bg-[#38BDF8]/10">
                 <div
