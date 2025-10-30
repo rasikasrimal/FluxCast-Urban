@@ -37,6 +37,28 @@ const SOURCE_ID = 'districts';
 const FILL_LAYER_ID = 'district-fill';
 const OUTLINE_LAYER_ID = 'district-outline';
 
+function setMapInteractivity(map: mapboxgl.Map, locked: boolean) {
+  if (locked) {
+    map.scrollZoom.disable();
+    map.boxZoom.disable();
+    map.dragPan.disable();
+    map.dragRotate.disable();
+    map.keyboard?.disable?.();
+    map.doubleClickZoom.disable();
+    map.touchZoomRotate.disable();
+    map.touchPitch?.disable?.();
+  } else {
+    map.scrollZoom.enable();
+    map.boxZoom.enable();
+    map.dragPan.enable();
+    map.dragRotate.enable();
+    map.keyboard?.enable?.();
+    map.doubleClickZoom.enable();
+    map.touchZoomRotate.enable();
+    map.touchPitch?.enable?.();
+  }
+}
+
 function getStyleForTheme(theme: 'light' | 'dark') {
   if (mapboxgl.accessToken) {
     return theme === 'dark' ? 'mapbox://styles/mapbox/dark-v11' : 'mapbox://styles/mapbox/light-v11';
@@ -80,6 +102,25 @@ function getStyleForTheme(theme: 'light' | 'dark') {
         }
       }
     });
+  }
+
+  function applyAtmospherics(map: mapboxgl.Map) {
+    try {
+      map.setFog({
+        color: OCEAN_COLOR,
+        'high-color': OCEAN_COLOR,
+        'space-color': OCEAN_COLOR,
+        'horizon-blend': 0.0,
+        'star-intensity': 0.0,
+      });
+    } catch (error) {
+      console.warn('Failed to set fog', error);
+    }
+    try {
+      map.setLight({ color: '#ffffff', intensity: 0 });
+    } catch (error) {
+      console.warn('Failed to set light', error);
+    }
   }
 
   function toFeatureCollection(features: DistrictEnergyFeature[]) {
@@ -130,6 +171,7 @@ export default function DistrictMap({ totalEnergy }: DistrictMapProps) {
   const [hoverInfo, setHoverInfo] = useState<HoverInfo | null>(null);
   const [usageStatus, setUsageStatus] = useState<UsageStatus>({ locked: false, warn: false, remainingLoads: null });
   const [mapAllowed, setMapAllowed] = useState(false);
+  const [isLocked, setIsLocked] = useState(true);
 
   const energyRange = useMemo(() => {
     const values = features.map((feature) => feature.properties.energy_twh);
@@ -139,6 +181,11 @@ export default function DistrictMap({ totalEnergy }: DistrictMapProps) {
   }, [features]);
 
   const colorStops = useMemo(() => createColorStops(energyRange.min, energyRange.max, 7), [energyRange]);
+
+  const resetView = () => {
+    if (!mapRef.current) return;
+    mapRef.current.flyTo({ center: MAP_CENTER, zoom: MAP_ZOOM, essential: true });
+  };
 
   useEffect(() => {
     if (typeof window === 'undefined') {
@@ -196,20 +243,14 @@ export default function DistrictMap({ totalEnergy }: DistrictMapProps) {
       attributionControl: false,
     });
 
-    map.scrollZoom.disable();
-    map.boxZoom.disable();
-    map.dragPan.disable();
-    map.dragRotate.disable();
-    map.keyboard?.disable?.();
-    map.doubleClickZoom.disable();
-    map.touchZoomRotate.disable();
-    map.touchPitch?.disable?.();
+    setMapInteractivity(map, true);
 
     mapRef.current = map;
     appliedThemeRef.current = themeRef.current;
 
     map.on('load', () => {
       applyOceanColor(map);
+      applyAtmospherics(map);
       if (!map.getSource(SOURCE_ID)) {
         map.addSource(SOURCE_ID, {
           type: 'geojson',
@@ -317,6 +358,13 @@ export default function DistrictMap({ totalEnergy }: DistrictMapProps) {
     if (!mapAllowed || !mapRef.current) {
       return;
     }
+    setMapInteractivity(mapRef.current, isLocked);
+  }, [isLocked, mapAllowed]);
+
+  useEffect(() => {
+    if (!mapAllowed || !mapRef.current) {
+      return;
+    }
     const map = mapRef.current;
     if (appliedThemeRef.current === theme) {
       return;
@@ -327,6 +375,7 @@ export default function DistrictMap({ totalEnergy }: DistrictMapProps) {
 
     const handleStyleData = () => {
       applyOceanColor(map);
+      applyAtmospherics(map);
       if (!map.getSource(SOURCE_ID)) {
         map.addSource(SOURCE_ID, {
           type: 'geojson',
@@ -393,6 +442,7 @@ export default function DistrictMap({ totalEnergy }: DistrictMapProps) {
     const map = mapRef.current;
     const apply = () => {
       applyOceanColor(map);
+      applyAtmospherics(map);
       const source = map.getSource(SOURCE_ID) as mapboxgl.GeoJSONSource | undefined;
       if (source) {
         source.setData(toFeatureCollection(features));
@@ -417,6 +467,7 @@ export default function DistrictMap({ totalEnergy }: DistrictMapProps) {
     const map = mapRef.current;
     const apply = () => {
       applyOceanColor(map);
+      applyAtmospherics(map);
       const hasSource = !!map.getSource(SOURCE_ID);
       if (hasSource && selectedIdRef.current) {
         map.setFeatureState({ source: SOURCE_ID, id: selectedIdRef.current }, { selected: false });
@@ -466,7 +517,7 @@ export default function DistrictMap({ totalEnergy }: DistrictMapProps) {
 
   return (
     <div className="relative h-full w-full bg-transparent">
-      <div ref={containerRef} className="h-full w-full rounded-3xl" />
+      <div ref={containerRef} className="absolute inset-0" />
       {tooltip}
       {!features.length && !usageStatus.locked ? (
         <div className="absolute inset-0 flex items-center justify-center bg-black/75 text-sm text-white backdrop-blur">
@@ -488,29 +539,93 @@ export default function DistrictMap({ totalEnergy }: DistrictMapProps) {
           <p className="text-xs text-white">Try again later or upgrade the Mapbox plan.</p>
         </div>
       ) : null}
-      <div
-        className={clsx(
-          'pointer-events-none absolute right-4 top-4 z-10 flex flex-col gap-1 rounded-2xl bg-black/60 px-3 py-2 text-[11px] text-white backdrop-blur transition-colors duration-300' ,
-        )}
-      >
-        <span className="font-semibold uppercase tracking-[0.22em] text-white">Energy Scale</span>
-        <div className="mt-1 flex items-center gap-2">
-          <div className="flex h-2 w-32 overflow-hidden rounded-full">
-            {colorStops.map(([value, color], index) => (
-              <span
-                key={`stop-${value}-${index}`}
-                style={{ background: color, width: `${100 / colorStops.length}%` }}
-                className="h-full"
-              />
-            ))}
+      <div className="absolute right-4 top-4 z-10 flex flex-col gap-3">
+        <div className="flex flex-col gap-1 rounded-2xl bg-black/60 px-3 py-2 text-[11px] text-white backdrop-blur transition-colors duration-300">
+          <span className="font-semibold uppercase tracking-[0.22em] text-white">Energy Scale</span>
+          <div className="mt-1 flex items-center gap-2">
+            <div className="flex h-2 w-32 overflow-hidden rounded-full">
+              {colorStops.map(([value, color], index) => (
+                <span
+                  key={`stop-${value}-${index}`}
+                  style={{ background: color, width: `${100 / colorStops.length}%` }}
+                  className="h-full"
+                />
+              ))}
+            </div>
+            <span className="tabular-nums text-white">{formatTWh(energyRange.min)}</span>
+            <span className="tabular-nums text-white">{formatTWh(energyRange.max)}</span>
           </div>
-          <span className="tabular-nums text-white">{formatTWh(energyRange.min)}</span>
-          <span className="tabular-nums text-white">{formatTWh(energyRange.max)}</span>
+        </div>
+        <div className="flex items-center justify-end gap-2">
+          <button
+            type="button"
+            onClick={resetView}
+            className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-white transition hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8]"
+            aria-label="Reset map view"
+            title="Reset map view"
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              className="h-5 w-5"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M4.5 4.5v5h5M19.5 19.5v-5h-5M5 13a7 7 0 0112.124-4.95L19.5 11.5M19 11a7 7 0 01-12.124 4.95L4.5 12.5"
+              />
+            </svg>
+          </button>
+          <button
+            type="button"
+            onClick={() => setIsLocked((prev) => !prev)}
+            className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-white transition hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8]"
+            aria-pressed={!isLocked}
+            aria-label={isLocked ? 'Unlock map interactions' : 'Lock map interactions'}
+            title={isLocked ? 'Unlock map interactions' : 'Lock map interactions'}
+          >
+            {isLocked ? (
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                className="h-5 w-5"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M16.5 10.5V7.5a4.5 4.5 0 10-9 0v3m9 0h.75A2.25 2.25 0 0118.75 12.75v6A2.25 2.25 0 0116.5 21h-9A2.25 2.25 0 015.25 18.75v-6A2.25 2.25 0 017.5 10.5h9z"
+                />
+              </svg>
+            ) : (
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                className="h-5 w-5"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M8.25 10.5V6a3.75 3.75 0 117.33 1.438m.92 3.062h.77A2.25 2.25 0 0119.5 13.25v6A2.25 2.25 0 0117.25 21.5H6.75A2.25 2.25 0 014.5 19.25v-6A2.25 2.25 0 016.75 10.5h6.5"
+                />
+              </svg>
+            )}
+          </button>
         </div>
       </div>
     </div>
   );
 }
+
+
 
 
 

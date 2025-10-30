@@ -85,3 +85,33 @@ button:disabled {
   background: transparent !important;
 }
 
+.mapboxgl-map {
+  border: none !important;
+  border-radius: inherit !important;
+}
+
+.mapboxgl-canvas {
+  outline: none !important;
+  border: none !important;
+  border-radius: inherit !important;
+}
+
+
+
+
+
+.mapboxgl-map {
+  background: transparent !important;
+  border: none !important;
+  border-radius: inherit !important;
+  box-shadow: none !important;
+}
+
+.mapboxgl-canvas {
+  background: transparent !important;
+  outline: none !important;
+  border: none !important;
+  border-radius: inherit !important;
+  box-shadow: none !important;
+}
+

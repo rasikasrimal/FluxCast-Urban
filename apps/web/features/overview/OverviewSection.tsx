@@ -136,9 +136,9 @@ export default function OverviewSection({ initialFeatures }: OverviewSectionProp
       </div>
 
       <div className="flex flex-col gap-6">
-        <div className="flex flex-col rounded-3xl border border-white/10 bg-[#0A0A0A] shadow-[0_0_15px_rgba(255,255,255,0.05)]">
+        <div className="flex flex-col rounded-3xl fc-surface">
           <div className="relative bg-transparent">
-            <div className="w-full aspect-[16/9] md:aspect-[18/10] bg-transparent">
+            <div className="w-full overflow-hidden rounded-3xl aspect-[16/9] md:aspect-[18/10]">
               <DistrictMap totalEnergy={total} />
             </div>
           </div>
