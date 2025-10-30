@@ -3,6 +3,8 @@
 import { useMemo, useState } from 'react';
 import { formatPercent, formatTWh } from '@/lib/formats';
 import { useDistrictData } from '@/stores/district-data';
+import { LinearMicroBar } from '@/components/ui/micro-bar';
+import { getColumnStats } from '@/lib/stats';
 
 type SortColumn = 'district' | 'iso' | 'energy' | 'share';
 type SortDirection = 'asc' | 'desc';
@@ -13,19 +15,30 @@ export default function DistrictsExplorer() {
   const [sortDirection, setSortDirection] = useState<SortDirection>('desc');
 
   const rows = useMemo(() => {
-    if (features.length === 0) return [];
-    const total = features.reduce((sum, feature) => sum + feature.properties.energy_twh, 0);
-    return [...features]
-      .map((feature) => {
-        const energy = feature.properties.energy_twh;
-        return {
-          iso: feature.properties.shapeISO,
-          name: feature.properties.shapeName,
-          energy,
-          share: total === 0 ? 0 : (energy / total) * 100,
-        };
-      });
+    if (features.length === 0) {
+      return [] as Array<{ iso: string; name: string; energy: number; share: number }>;
+    }
+    const totalEnergy = features.reduce((sum, feature) => sum + feature.properties.energy_twh, 0);
+    return features.map((feature) => {
+      const energy = feature.properties.energy_twh;
+      return {
+        iso: feature.properties.shapeISO,
+        name: feature.properties.shapeName,
+        energy,
+        share: totalEnergy === 0 ? 0 : (energy / totalEnergy) * 100,
+      };
+    });
   }, [features]);
+
+  const energyRanks = useMemo(() => {
+    const map = new Map<string, number>();
+    [...rows]
+      .sort((a, b) => b.energy - a.energy)
+      .forEach((row, index) => {
+        map.set(row.iso, index + 1);
+      });
+    return map;
+  }, [rows]);
 
   const sortedRows = useMemo(() => {
     const mapped = [...rows];
@@ -61,6 +74,9 @@ export default function DistrictsExplorer() {
     return sortDirection === 'asc' ? ' ^' : ' v';
   };
 
+  const energyStats = useMemo(() => getColumnStats(rows, 'energy'), [rows]);
+  const shareStats = useMemo(() => getColumnStats(rows, 'share'), [rows]);
+
   if (error) {
     return (
       <div className="flex flex-col gap-3 rounded-lg border border-rose-200 bg-rose-50 p-4 text-rose-700">
@@ -85,7 +101,7 @@ export default function DistrictsExplorer() {
           <thead>
             <tr className="text-left text-xs uppercase tracking-wide fc-text-secondary">
               <th
-                className="w-2/6 pb-2"
+                className="w-2/6 pb-2 px-6"
                 aria-sort={
                   sortColumn === 'district' ? (sortDirection === 'asc' ? 'ascending' : 'descending') : 'none'
                 }
@@ -99,7 +115,7 @@ export default function DistrictsExplorer() {
                 </button>
               </th>
               <th
-                className="w-1/6 pb-2 text-right"
+                className="w-1/6 pb-2 px-6 text-right"
                 aria-sort={sortColumn === 'iso' ? (sortDirection === 'asc' ? 'ascending' : 'descending') : 'none'}
               >
                 <button
@@ -111,25 +127,25 @@ export default function DistrictsExplorer() {
                 </button>
               </th>
               <th
-                className="w-1/3 pb-2 text-right"
+                className="w-1/3 pb-2 px-6 text-center"
                 aria-sort={sortColumn === 'energy' ? (sortDirection === 'asc' ? 'ascending' : 'descending') : 'none'}
               >
                 <button
                   type="button"
                   onClick={() => handleSort('energy')}
-                  className="inline-flex w-full items-center justify-end gap-1 uppercase tracking-wide fc-text-secondary"
+                  className="inline-flex w-full items-center justify-center gap-1 uppercase tracking-wide fc-text-secondary"
                 >
                   Energy<span aria-hidden="true">{sortIndicator('energy')}</span>
                 </button>
               </th>
               <th
-                className="w-1/6 pb-2 text-right"
+                className="w-1/6 pb-2 px-6 text-center"
                 aria-sort={sortColumn === 'share' ? (sortDirection === 'asc' ? 'ascending' : 'descending') : 'none'}
               >
                 <button
                   type="button"
                   onClick={() => handleSort('share')}
-                  className="inline-flex w-full items-center justify-end gap-1 uppercase tracking-wide fc-text-secondary"
+                  className="inline-flex w-full items-center justify-center gap-1 uppercase tracking-wide fc-text-secondary"
                 >
                   Share<span aria-hidden="true">{sortIndicator('share')}</span>
                 </button>
@@ -137,17 +153,71 @@ export default function DistrictsExplorer() {
             </tr>
           </thead>
           <tbody>
-            {sortedRows.map((row) => (
-              <tr key={row.iso} className="border-t fc-divider">
-                <td className="py-2 pr-2 fc-text-primary">{row.name}</td>
-                <td className="py-2 text-right tabular-nums fc-text-secondary">{row.iso}</td>
-                <td className="py-2 text-right tabular-nums fc-text-primary">{formatTWh(row.energy)}</td>
-                <td className="py-2 text-right tabular-nums fc-text-tertiary">{formatPercent(row.share)}</td>
-              </tr>
-            ))}
+            {sortedRows.map((row) => {
+              const rank = energyRanks.get(row.iso) ?? 0;
+              const totalDistricts = rows.length;
+              const energyPercentOfMax =
+                Number.isFinite(row.energy) && Number.isFinite(energyStats.max)
+                  ? energyStats.max === 0
+                    ? 0
+                    : (row.energy / (energyStats.max || 1)) * 100
+                  : null;
+              const sharePercentOfMax =
+                Number.isFinite(row.share) && Number.isFinite(shareStats.max)
+                  ? shareStats.max === 0
+                    ? 0
+                    : (row.share / (shareStats.max || 1)) * 100
+                  : null;
+              const energyBarPercent = row.energy === 0 ? null : energyPercentOfMax;
+              const shareBarPercent = row.share === 0 ? null : sharePercentOfMax;
+              const energyAriaLabel = `${row.name} energy ${formatTWh(row.energy)}, rank ${rank} of ${totalDistricts}, ${
+                energyBarPercent === null
+                  ? 'no comparison bar shown'
+                  : `${Math.round(energyPercentOfMax ?? 0)} percent of the column maximum`
+              }.`;
+              const shareAriaLabel = `${row.name} share ${formatPercent(row.share)}, rank ${rank} of ${totalDistricts}, ${
+                shareBarPercent === null
+                  ? 'no comparison bar shown'
+                  : `${Math.round(sharePercentOfMax ?? 0)} percent of the column maximum`
+              }.`;
+              return (
+                <tr key={row.iso} className="border-t fc-divider">
+                  <td className="py-2 px-6 fc-text-primary">{row.name}</td>
+                  <td className="py-2 px-6 text-right tabular-nums fc-text-secondary">{row.iso}</td>
+                  <td className="py-2 px-6 text-center tabular-nums fc-text-primary">
+                    <div className="flex w-full flex-col items-center gap-1.5">
+                      <span>{formatTWh(row.energy)}</span>
+                      <LinearMicroBar
+                        percent={energyBarPercent}
+                        tooltip={`${
+                          energyBarPercent === null
+                            ? 'No data'
+                            : `${Math.round(energyPercentOfMax ?? 0)}% of max · ${formatTWh(row.energy)}`
+                        }`}
+                        ariaLabel={energyAriaLabel}
+                      />
+                    </div>
+                  </td>
+                  <td className="py-2 px-6 text-center tabular-nums fc-text-tertiary">
+                    <div className="flex w-full flex-col items-center gap-1.5">
+                      <span>{formatPercent(row.share)}</span>
+                      <LinearMicroBar
+                        percent={shareBarPercent}
+                        tooltip={`${
+                          shareBarPercent === null
+                            ? 'No data'
+                            : `${Math.round(sharePercentOfMax ?? 0)}% of max · ${formatPercent(row.share)}`
+                        }`}
+                        ariaLabel={shareAriaLabel}
+                      />
+                    </div>
+                  </td>
+                </tr>
+              );
+            })}
             {sortedRows.length === 0 ? (
               <tr>
-                <td colSpan={4} className="py-6 text-center fc-text-tertiary">
+                <td colSpan={4} className="py-6 px-6 text-center fc-text-tertiary">
                   {isLoading ? 'Loading districts...' : 'No district data available.'}
                 </td>
               </tr>

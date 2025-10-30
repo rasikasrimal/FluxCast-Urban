@@ -1,8 +1,10 @@
-﻿'use client';
+'use client';
 
 import { useMemo } from 'react';
 import { formatPercent, formatTWh } from '@/lib/formats';
 import { useDistrictData } from '@/stores/district-data';
+import { LinearMicroBar } from '@/components/ui/micro-bar';
+import { getColumnStats } from '@/lib/stats';
 
 type Bucket = {
   range: string;
@@ -31,7 +33,7 @@ export default function CapacityTable() {
   const { features, isLoading, error, refresh } = useDistrictData();
 
   const rows = useMemo(() => {
-    if (features.length === 0) return [];
+    if (features.length === 0) return null;
     const values = features.map((feature) => feature.properties.energy_twh);
     const total = values.reduce((sum, value) => sum + value, 0);
     const mean = total / values.length;
@@ -39,6 +41,59 @@ export default function CapacityTable() {
     const buckets = buildBuckets(values);
     return { values, total, mean, median, buckets };
   }, [features]);
+
+  const topFive = useMemo(
+    () =>
+      [...features]
+        .sort((a, b) => b.properties.energy_twh - a.properties.energy_twh)
+        .slice(0, 5),
+    [features],
+  );
+
+  const topFiveRanks = useMemo(() => {
+    const map = new Map<string, number>();
+    topFive.forEach((district, index) => {
+      map.set(district.properties.shapeISO, index + 1);
+    });
+    return map;
+  }, [topFive]);
+
+  const bucketDistrictStats = useMemo(
+    () => (rows ? getColumnStats(rows.buckets, 'districts') : { min: NaN, max: NaN, maxAbs: NaN }),
+    [rows],
+  );
+  const bucketShareStats = useMemo(
+    () => (rows ? getColumnStats(rows.buckets, 'share') : { min: NaN, max: NaN, maxAbs: NaN }),
+    [rows],
+  );
+
+  const topRows = useMemo(() => {
+    if (!rows) return [] as Array<{
+      iso: string;
+      name: string;
+      energy: number;
+      share: number;
+    }>;
+    return topFive.map((district) => {
+      const energy = district.properties.energy_twh;
+      const share = rows.total === 0 ? 0 : (energy / rows.total) * 100;
+      return {
+        iso: district.properties.shapeISO,
+        name: district.properties.shapeName,
+        energy,
+        share,
+      };
+    });
+  }, [rows, topFive]);
+
+  const topEnergyStats = useMemo(
+    () => (topRows.length > 0 ? getColumnStats(topRows, 'energy') : { min: NaN, max: NaN, maxAbs: NaN }),
+    [topRows],
+  );
+  const topShareStats = useMemo(
+    () => (topRows.length > 0 ? getColumnStats(topRows, 'share') : { min: NaN, max: NaN, maxAbs: NaN }),
+    [topRows],
+  );
 
   if (error) {
     return (
@@ -71,10 +126,6 @@ export default function CapacityTable() {
     );
   }
 
-  const topFive = [...features]
-    .sort((a, b) => b.properties.energy_twh - a.properties.energy_twh)
-    .slice(0, 5);
-
   return (
     <section className="flex flex-col gap-6 rounded-lg fc-surface p-6 text-white">
       <header className="flex flex-col gap-1">
@@ -101,19 +152,69 @@ export default function CapacityTable() {
         <table className="w-full table-fixed border-collapse text-sm">
           <thead>
             <tr className="text-left text-xs uppercase tracking-wide text-white">
-              <th className="w-1/3 pb-2">Range (TWh)</th>
-              <th className="w-1/3 pb-2 text-right">Districts</th>
-              <th className="w-1/3 pb-2 text-right">Share</th>
+              <th className="w-1/3 pb-2 px-6">Range (TWh)</th>
+              <th className="w-1/3 pb-2 px-6 text-right">Districts</th>
+              <th className="w-1/3 pb-2 px-6 text-right">Share</th>
             </tr>
           </thead>
           <tbody>
-            {rows.buckets.map((bucket) => (
-              <tr key={bucket.range} className="border-t fc-divider">
-                <td className="py-2 text-white">{bucket.range}</td>
-                <td className="py-2 text-right tabular-nums text-white">{bucket.districts}</td>
-                <td className="py-2 text-right tabular-nums text-white">{formatPercent(bucket.share)}</td>
-              </tr>
-            ))}
+            {rows.buckets.map((bucket) => {
+              const districtPercentOfRange =
+                Number.isFinite(bucket.districts) && Number.isFinite(bucketDistrictStats.min) && Number.isFinite(bucketDistrictStats.max)
+                  ? bucketDistrictStats.max === bucketDistrictStats.min
+                    ? 100
+                    : ((bucket.districts - bucketDistrictStats.min) / ((bucketDistrictStats.max - bucketDistrictStats.min) || 1)) * 100
+                  : null;
+              const sharePercentOfRange =
+                Number.isFinite(bucket.share) && Number.isFinite(bucketShareStats.min) && Number.isFinite(bucketShareStats.max)
+                  ? bucketShareStats.max === bucketShareStats.min
+                    ? 100
+                    : ((bucket.share - bucketShareStats.min) / ((bucketShareStats.max - bucketShareStats.min) || 1)) * 100
+                  : null;
+              const districtBarPercent = bucket.districts === 0 ? null : districtPercentOfRange;
+              const shareBarPercent = bucket.share === 0 ? null : sharePercentOfRange;
+              return (
+                <tr key={bucket.range} className="border-t fc-divider">
+                  <td className="py-2 px-6 text-white">{bucket.range}</td>
+                  <td className="py-2 px-6 text-right tabular-nums text-white">
+                    <div className="flex w-full flex-col items-end gap-1.5">
+                      <span>{bucket.districts}</span>
+                      <LinearMicroBar
+                        percent={districtBarPercent}
+                        tooltip={`${
+                          districtBarPercent === null
+                            ? 'No data'
+                            : `${Math.round(districtPercentOfRange ?? 0)}% of range · ${bucket.districts}`
+                        }`}
+                        ariaLabel={`${bucket.range} bucket districts ${bucket.districts}, ${
+                          districtBarPercent === null
+                            ? 'no comparison bar shown'
+                            : `${Math.round(districtPercentOfRange ?? 0)} percent of the observed range`
+                        }.`}
+                      />
+                    </div>
+                  </td>
+                  <td className="py-2 px-6 text-right tabular-nums text-white">
+                    <div className="flex w-full flex-col items-end gap-1.5">
+                      <span>{formatPercent(bucket.share)}</span>
+                      <LinearMicroBar
+                        percent={shareBarPercent}
+                        tooltip={`${
+                          shareBarPercent === null
+                            ? 'No data'
+                            : `${Math.round(sharePercentOfRange ?? 0)}% of range · ${formatPercent(bucket.share)}`
+                        }`}
+                        ariaLabel={`${bucket.range} bucket share ${formatPercent(bucket.share)}, ${
+                          shareBarPercent === null
+                            ? 'no comparison bar shown'
+                            : `${Math.round(sharePercentOfRange ?? 0)} percent of the observed range`
+                        }.`}
+                      />
+                    </div>
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>
@@ -122,21 +223,76 @@ export default function CapacityTable() {
         <table className="w-full table-fixed border-collapse text-sm">
           <thead>
             <tr className="text-left text-xs uppercase tracking-wide text-white">
-              <th className="w-2/5 pb-2">Top districts</th>
-              <th className="w-1/5 pb-2 text-right">ISO</th>
-              <th className="w-1/5 pb-2 text-right">Energy</th>
-              <th className="w-1/5 pb-2 text-right">Share</th>
+              <th className="w-2/5 pb-2 px-6">Top districts</th>
+              <th className="w-1/5 pb-2 px-6 text-right">ISO</th>
+              <th className="w-1/5 pb-2 px-6 text-center">Energy</th>
+              <th className="w-1/5 pb-2 px-6 text-center">Share</th>
             </tr>
           </thead>
           <tbody>
-            {topFive.map((district) => {
-              const share = rows.total === 0 ? 0 : (district.properties.energy_twh / rows.total) * 100;
+            {topRows.map((district) => {
+              const rank = topFiveRanks.get(district.iso) ?? 0;
+              const energyPercentOfMax =
+                Number.isFinite(district.energy) && Number.isFinite(topEnergyStats.max)
+                  ? topEnergyStats.max === 0
+                    ? 0
+                    : (district.energy / (topEnergyStats.max || 1)) * 100
+                  : null;
+              const sharePercentOfMax =
+                Number.isFinite(district.share) && Number.isFinite(topShareStats.max)
+                  ? topShareStats.max === 0
+                    ? 0
+                    : (district.share / (topShareStats.max || 1)) * 100
+                  : null;
+
+              const energyBarPercent = district.energy === 0 ? null : energyPercentOfMax;
+              const shareBarPercent = district.share === 0 ? null : sharePercentOfMax;
+
               return (
-                <tr key={district.properties.shapeISO} className="border-t fc-divider">
-                  <td className="py-2 pr-2 text-white">{district.properties.shapeName}</td>
-                  <td className="py-2 text-right tabular-nums text-white">{district.properties.shapeISO}</td>
-                  <td className="py-2 text-right tabular-nums text-white">{formatTWh(district.properties.energy_twh)}</td>
-                  <td className="py-2 text-right tabular-nums text-white">{formatPercent(share)}</td>
+                <tr key={district.iso} className="border-t fc-divider">
+                  <td className="py-2 px-6 text-white">{district.name}</td>
+                  <td className="py-2 px-6 text-right tabular-nums text-white">{district.iso}</td>
+                  <td className="py-2 px-6 text-center tabular-nums text-white">
+                    <div className="flex w-full flex-col items-center gap-1.5">
+                      <span>{formatTWh(district.energy)}</span>
+                      <LinearMicroBar
+                        percent={energyBarPercent}
+                        tooltip={`${
+                          energyBarPercent === null
+                            ? 'No data'
+                            : `${Math.round(energyPercentOfMax ?? 0)}% of max · ${formatTWh(district.energy)}`
+                        }`}
+                        ariaLabel={`${district.name} energy ${formatTWh(district.energy)}, rank ${rank} of ${topRows.length}, ${
+                          energyBarPercent === null
+                            ? 'no comparison bar shown'
+                            : `${Math.round(energyPercentOfMax ?? 0)} percent of the column maximum`
+                        }.`}
+                        marker={
+                          <span className="rounded-full bg-black/80 px-1.5 text-[9px] font-semibold uppercase tracking-wide text-white">
+                            {district.iso}
+                          </span>
+                        }
+                      />
+                    </div>
+                  </td>
+                  <td className="py-2 px-6 text-center tabular-nums text-white">
+                    <div className="flex w-full flex-col items-center gap-1.5">
+                      <span>{formatPercent(district.share)}</span>
+                      <LinearMicroBar
+                        percent={shareBarPercent}
+                        tooltip={`${
+                          shareBarPercent === null
+                            ? 'No data'
+                            : `${Math.round(sharePercentOfMax ?? 0)}% of max · ${formatPercent(district.share)}`
+                        }`}
+                        ariaLabel={`${district.name} share ${formatPercent(district.share)}, rank ${rank} of ${topRows.length}, ${
+                          shareBarPercent === null
+                            ? 'no comparison bar shown'
+                            : `${Math.round(sharePercentOfMax ?? 0)} percent of the column maximum`
+                        }.`}
+                      />
+                    </div>
+                  </td>
                 </tr>
               );
             })}
