@@ -49,9 +49,9 @@ function Sparkline({ points }: { points: SparklinePoint[] }) {
     return null;
   }
 
-  const width = 220;
-  const height = 80;
-  const padding = 8;
+  const width = 360;
+  const height = 120;
+  const padding = 12;
   const xScale = scaleLinear().domain([0, points.length - 1]).range([padding, width - padding]);
   const values = points.map((point) => point.value);
   const minValue = Math.min(...values);
@@ -76,7 +76,7 @@ function Sparkline({ points }: { points: SparklinePoint[] }) {
   const area = `${path} L${last.x.toFixed(2)},${(height - padding).toFixed(2)} L${first.x.toFixed(2)},${(height - padding).toFixed(2)} Z`;
 
   return (
-    <svg viewBox={`0 0 ${width} ${height}`} className="h-24 w-full">
+    <svg viewBox={`0 0 ${width} ${height}`} className="h-32 w-full">
       <defs>
         <linearGradient id="spark-gradient" x1="0%" x2="0%" y1="0%" y2="100%">
           <stop offset="0%" stopColor="rgba(14, 165, 233, 0.45)" />

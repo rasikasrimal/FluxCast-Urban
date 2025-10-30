@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { useMemo } from 'react';
 import { formatPercent, formatTWh } from '@/lib/formats';
@@ -15,9 +15,9 @@ function buildBuckets(values: number[]): Bucket[] {
   const max = Math.max(...values);
   const step = Math.max(max / 4, 1);
   const buckets = [
-    { range: `0 – ${step.toFixed(1)}`, min: 0, max: step },
-    { range: `${step.toFixed(1)} – ${(step * 2).toFixed(1)}`, min: step, max: step * 2 },
-    { range: `${(step * 2).toFixed(1)} – ${(step * 3).toFixed(1)}`, min: step * 2, max: step * 3 },
+    { range: `0 â€“ ${step.toFixed(1)}`, min: 0, max: step },
+    { range: `${step.toFixed(1)} â€“ ${(step * 2).toFixed(1)}`, min: step, max: step * 2 },
+    { range: `${(step * 2).toFixed(1)} â€“ ${(step * 3).toFixed(1)}`, min: step * 2, max: step * 3 },
     { range: `>${(step * 3).toFixed(1)}`, min: step * 3, max: Infinity },
   ];
   return buckets.map((bucket) => {
@@ -57,15 +57,15 @@ export default function CapacityTable() {
 
   if (isLoading && features.length === 0) {
     return (
-      <section className="rounded-lg border border-slate-200 bg-white p-6 text-sm text-slate-500">
-        Loading district demand distribution…
+      <section className="rounded-lg fc-surface p-6 text-sm text-white">
+        Loading district demand distribution...
       </section>
     );
   }
 
   if (!rows || features.length === 0) {
     return (
-      <section className="rounded-lg border border-slate-200 bg-white p-6 text-sm text-slate-500">
+      <section className="rounded-lg fc-surface p-6 text-sm text-white">
         No district data available.
       </section>
     );
@@ -76,31 +76,31 @@ export default function CapacityTable() {
     .slice(0, 5);
 
   return (
-    <section className="flex flex-col gap-6 rounded-lg border border-slate-200 bg-white p-6">
+    <section className="flex flex-col gap-6 rounded-lg fc-surface p-6 text-white">
       <header className="flex flex-col gap-1">
-        <h2 className="text-lg font-semibold text-slate-900">District demand distribution</h2>
-        <p className="text-xs text-slate-500">Aggregated statistics computed from GeoBoundaries ADM2 shapes with synthetic energy values.</p>
+        <h2 className="text-lg font-semibold text-white">District demand distribution</h2>
+        <p className="text-xs text-white">Aggregated statistics computed from GeoBoundaries ADM2 shapes with synthetic energy values.</p>
       </header>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div className="rounded border border-slate-200 bg-slate-50 p-4">
-          <div className="text-xs font-medium uppercase tracking-wide text-slate-500">Total</div>
-          <div className="text-2xl font-semibold text-slate-900">{formatTWh(rows.total)}</div>
+        <div className="rounded-2xl bg-black/40 p-4">
+          <div className="text-xs font-medium uppercase tracking-wide text-white">Total</div>
+          <div className="text-2xl font-semibold text-white">{formatTWh(rows.total)}</div>
         </div>
-        <div className="rounded border border-slate-200 bg-slate-50 p-4">
-          <div className="text-xs font-medium uppercase tracking-wide text-slate-500">Mean</div>
-          <div className="text-2xl font-semibold text-slate-900">{formatTWh(rows.mean)}</div>
+        <div className="rounded-2xl bg-black/40 p-4">
+          <div className="text-xs font-medium uppercase tracking-wide text-white">Mean</div>
+          <div className="text-2xl font-semibold text-white">{formatTWh(rows.mean)}</div>
         </div>
-        <div className="rounded border border-slate-200 bg-slate-50 p-4">
-          <div className="text-xs font-medium uppercase tracking-wide text-slate-500">Median</div>
-          <div className="text-2xl font-semibold text-slate-900">{formatTWh(rows.median)}</div>
+        <div className="rounded-2xl bg-black/40 p-4">
+          <div className="text-xs font-medium uppercase tracking-wide text-white">Median</div>
+          <div className="text-2xl font-semibold text-white">{formatTWh(rows.median)}</div>
         </div>
       </div>
 
       <div className="overflow-x-auto">
         <table className="w-full table-fixed border-collapse text-sm">
           <thead>
-            <tr className="text-left text-xs uppercase tracking-wide text-slate-500">
+            <tr className="text-left text-xs uppercase tracking-wide text-white">
               <th className="w-1/3 pb-2">Range (TWh)</th>
               <th className="w-1/3 pb-2 text-right">Districts</th>
               <th className="w-1/3 pb-2 text-right">Share</th>
@@ -108,10 +108,10 @@ export default function CapacityTable() {
           </thead>
           <tbody>
             {rows.buckets.map((bucket) => (
-              <tr key={bucket.range} className="border-t border-slate-200">
-                <td className="py-2 text-slate-700">{bucket.range}</td>
-                <td className="py-2 text-right tabular-nums text-slate-600">{bucket.districts}</td>
-                <td className="py-2 text-right tabular-nums text-slate-600">{formatPercent(bucket.share)}</td>
+              <tr key={bucket.range} className="border-t fc-divider">
+                <td className="py-2 text-white">{bucket.range}</td>
+                <td className="py-2 text-right tabular-nums text-white">{bucket.districts}</td>
+                <td className="py-2 text-right tabular-nums text-white">{formatPercent(bucket.share)}</td>
               </tr>
             ))}
           </tbody>
@@ -121,7 +121,7 @@ export default function CapacityTable() {
       <div className="overflow-x-auto">
         <table className="w-full table-fixed border-collapse text-sm">
           <thead>
-            <tr className="text-left text-xs uppercase tracking-wide text-slate-500">
+            <tr className="text-left text-xs uppercase tracking-wide text-white">
               <th className="w-2/5 pb-2">Top districts</th>
               <th className="w-1/5 pb-2 text-right">ISO</th>
               <th className="w-1/5 pb-2 text-right">Energy</th>
@@ -132,11 +132,11 @@ export default function CapacityTable() {
             {topFive.map((district) => {
               const share = rows.total === 0 ? 0 : (district.properties.energy_twh / rows.total) * 100;
               return (
-                <tr key={district.properties.shapeISO} className="border-t border-slate-200">
-                  <td className="py-2 pr-2 text-slate-700">{district.properties.shapeName}</td>
-                  <td className="py-2 text-right tabular-nums text-slate-500">{district.properties.shapeISO}</td>
-                  <td className="py-2 text-right tabular-nums text-slate-900">{formatTWh(district.properties.energy_twh)}</td>
-                  <td className="py-2 text-right tabular-nums text-slate-600">{formatPercent(share)}</td>
+                <tr key={district.properties.shapeISO} className="border-t fc-divider">
+                  <td className="py-2 pr-2 text-white">{district.properties.shapeName}</td>
+                  <td className="py-2 text-right tabular-nums text-white">{district.properties.shapeISO}</td>
+                  <td className="py-2 text-right tabular-nums text-white">{formatTWh(district.properties.energy_twh)}</td>
+                  <td className="py-2 text-right tabular-nums text-white">{formatPercent(share)}</td>
                 </tr>
               );
             })}
@@ -146,3 +146,9 @@ export default function CapacityTable() {
     </section>
   );
 }
+
+
+
+
+
+
