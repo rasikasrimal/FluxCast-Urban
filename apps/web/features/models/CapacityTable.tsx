@@ -17,9 +17,9 @@ function buildBuckets(values: number[]): Bucket[] {
   const max = Math.max(...values);
   const step = Math.max(max / 4, 1);
   const buckets = [
-    { range: `0 â€“ ${step.toFixed(1)}`, min: 0, max: step },
-    { range: `${step.toFixed(1)} â€“ ${(step * 2).toFixed(1)}`, min: step, max: step * 2 },
-    { range: `${(step * 2).toFixed(1)} â€“ ${(step * 3).toFixed(1)}`, min: step * 2, max: step * 3 },
+    { range: `0  -  ${step.toFixed(1)}`, min: 0, max: step },
+    { range: `${step.toFixed(1)}  -  ${(step * 2).toFixed(1)}`, min: step, max: step * 2 },
+    { range: `${(step * 2).toFixed(1)}  -  ${(step * 3).toFixed(1)}`, min: step * 2, max: step * 3 },
     { range: `>${(step * 3).toFixed(1)}`, min: step * 3, max: Infinity },
   ];
   return buckets.map((bucket) => {
