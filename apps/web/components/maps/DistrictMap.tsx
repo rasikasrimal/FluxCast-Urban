@@ -517,7 +517,7 @@ export default function DistrictMap({ totalEnergy }: DistrictMapProps) {
 
   return (
     <div className="relative h-full w-full bg-transparent">
-      <div ref={containerRef} className="absolute inset-0" />
+      <div ref={containerRef} className="h-full w-full" />
       {tooltip}
       {!features.length && !usageStatus.locked ? (
         <div className="absolute inset-0 flex items-center justify-center bg-black/75 text-sm text-white backdrop-blur">
