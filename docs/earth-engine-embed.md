@@ -20,7 +20,7 @@ This guide explains how to maintain the FluxCast Sri Lanka Earth Engine experien
    NEXT_PUBLIC_EARTH_ENGINE_APP_URL="https://users.earthengine.app/view/fluxcast-sri-lanka-energy"
    ```
 2. Mirror the same variable in production (Vercel, Netlify, Render, etc.).
-3. Redeploy the web client. The **Open in Earth Engine** button within the overview panel and the `/earth` helper route will now open the published app in a new tab. When the variable is missing, `/earth` shows a friendly checklist that explains how to deploy the app.
+3. Redeploy the web client. The **Open in Earth Engine** button within the overview panel and the `/earth` helper route’s **Launch the Google Earth Engine App** action will now open the published app in a new tab. When the variable is missing, `/earth` shows a friendly checklist that explains how to deploy the app.
 
 ## 3. Night lights trend script highlights
 
