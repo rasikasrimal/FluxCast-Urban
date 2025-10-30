@@ -1,47 +1,48 @@
-# FluxCast Urban — Frontend Standards
+# FluxCast Urban - Frontend Standards
 
-Guidelines for building and maintaining the **Next.js + TypeScript** frontend powering the **FluxCast Urban** dashboard — a real-time platform for visualizing city-wide energy demand, climate correlations, and forecasting insights from the R analytics backend.
+Guidelines for building and maintaining the **Next.js + TypeScript** frontend powering the **FluxCast Urban** dashboard, a real-time platform for visualizing city-wide energy demand, climate correlations, and forecasting insights produced by the R analytics services.
 
 ---
 
-## 🎯 Goal & Scope
+## Goal and Scope
 
 The **FluxCast Urban Frontend** is designed to provide:
-- Real-time and forecasted **energy demand visualizations** per city district.  
-- **Uncertainty-aware predictions** (80% & 95% intervals) from R Bayesian models.  
-- **Scenario simulation dashboards** for policy or behavioral interventions.  
-- Spatial **heatmaps and trend visualizations** linked with climate and mobility data.  
-- A seamless user interface for **analysts, city planners, and sustainability teams**.
 
-This app communicates with the **R Plumber analytics API** for model scoring, causal inference, and time-series forecasting.
+- Real-time and forecasted **energy demand visualizations** per city district
+- **Uncertainty-aware predictions** (80% and 95% intervals) from R Bayesian models
+- **Scenario simulation dashboards** for policy or behavioral interventions
+- Spatial **heatmaps and trend visualizations** linked with climate and mobility data
+- A seamless user experience for **analysts, city planners, and sustainability teams**
 
----
-
-## ⚙️ Tech Stack Snapshot
-
-| Layer | Technology | Notes |
-|-------|-------------|-------|
-| Framework | **Next.js 16 (TypeScript)** | App Router + Server Actions |
-| UI Framework | **Tailwind CSS 3** + **shadcn/ui** + **Radix Primitives** | Modern, accessible UI |
-| Charts | **Plotly.js** / **D3.js** | Forecast bands, uncertainty plots |
-| Maps | **D3.js** | SVG choropleth overlays |
-| State | **Zustand 5** | Lightweight reactive stores |
-| Animation | **Framer Motion** | Subtle motion feedback |
-| Icons | **Lucide** | Unified iconography |
-| Data Transport | Fetch / WebSocket | Real-time data updates |
-
-> **Runtime requirements**: Node.js **20.9+** and pnpm **9.x**. The workspace leans on the Next.js 16 defaults (Turbopack, Cache Components, React Compiler) so older Node versions will not boot the dev server.
-
-### Next.js 16 highlights we rely on
-
-- **Cache Components** are enabled in `apps/web/next.config.mjs` so routes can opt into Partial Pre-Rendering without forfeiting dynamic data.
-- **React Compiler** improves rendering performance for the shared UI primitives—remember to keep components pure for best results.
-- **proxy.ts** replaces the legacy middleware entry point; future API rewrites should live there to keep the network boundary explicit.
-- **Turbopack filesystem cache** is enabled for faster cold starts on large refactors.
+This application communicates with the **R Plumber analytics API** for model scoring, causal inference, and time-series forecasting.
 
 ---
 
-## 📂 Directory Layout
+## Tech Stack Snapshot
+
+| Layer        | Technology                                | Notes                                         |
+| ------------ | ----------------------------------------- | --------------------------------------------- |
+| Framework    | **Next.js 16 (TypeScript)**               | App Router with Server Actions                |
+| UI Framework | **Tailwind CSS 3**, **shadcn/ui**, Radix  | Accessible component primitives               |
+| Charts       | **Plotly.js**, **D3.js**                  | Forecast bands and uncertainty plots          |
+| Maps         | **D3.js**                                 | SVG choropleth overlays                       |
+| State        | **Zustand 5**                             | Lightweight reactive stores                   |
+| Animation    | **Framer Motion**                         | Subtle motion feedback                        |
+| Icons        | **Lucide**                                | Unified iconography                           |
+| Transport    | Fetch, WebSocket                          | Real-time data updates                        |
+
+> **Runtime requirements**: Node.js **20.9+** and pnpm **9.x**. The workspace leans on the Next.js 16 defaults (Turbopack, Cache Components, React Compiler) so older Node versions will not boot the development server.
+
+### Next.js 16 Highlights
+
+- **Cache Components** are enabled in `apps/web/next.config.mjs`, allowing Partial Pre-Rendering without forfeiting dynamic data.
+- **React Compiler** improves rendering performance for shared UI primitives; keep components pure for best results.
+- `proxy.ts` replaces the legacy middleware entry point so future API rewrites can retain an explicit network boundary.
+- The **Turbopack filesystem cache** accelerates cold starts on large refactors.
+
+---
+
+## Directory Layout
 
 ```text
 apps/web/
@@ -71,82 +72,71 @@ apps/web/
   tailwind.config.ts
   package.json
 ```
-🎨 Visual & Interaction Rules
-Design Principles
 
-Clarity — Make energy and climate signals instantly readable.
+---
 
-Consistency — Unified color palette and typography.
+## Visual and Interaction Rules
 
-Simplicity — Minimal visual noise; no drop shadows or complex gradients.
+### Design Principles
 
-Responsiveness — Dashboards must scale to all viewports.
+- **Clarity**: Make energy and climate signals instantly readable.
+- **Consistency**: Maintain a unified color palette and typography system.
+- **Simplicity**: Minimize visual noise, drop shadows, and excessive gradients.
+- **Responsiveness**: Dashboards must scale to all viewport sizes.
 
-Styling Constraints
+### Styling Constraints
 
-No shadows (shadow-none everywhere). Use borders, contrast, or rings for depth.
+- Avoid shadows (`shadow-none`). Use borders, contrast, or rings for depth.
+- Focus indicators should use `ring-1`, `ring-2`, or `focus-visible:ring` utilities.
+- Motion should rely on scale, opacity, or translation rather than shadows.
+- Maintain a 4px spacing rhythm for margins, paddings, and gap utilities.
 
-Focus indicators: use ring-1, ring-2, or focus-visible:ring utilities.
+### Typography and Colors
 
-Motion: use scale, opacity, or translation—not shadows—for hover/active feedback.
+- `text-3xl`: headline KPIs
+- `text-xl`: section headers
+- `text-base`: body copy
+- `text-xs`: captions and timestamps
+- Palette: one neutral family (zinc or stone) plus two accent hues (for example, green and blue).
+- Themes are configured through CSS variables (`bg-accent`, `text-primary`, and related tokens).
 
-Spacing: maintain 4px rhythm for margin, padding, and gap utilities.
+---
 
-Typography & Colors
+## Visualization Standards
 
-text-3xl: headline KPIs
+### Forecast Bands
 
-text-xl: section headers
+- Display mean line plus shaded 80/95 percent intervals.
+- Tooltip content: mean, lo80, hi80, lo95, hi95, model_version.
 
-text-base: body copy
+### Spatial Heatmaps
 
-text-xs: captions, timestamps
+- Color district polygons by `current_load` or `forecast_error`.
+- Tooltip content: load, weather, mobility, and error metrics.
 
-Palette rules:
+### Scenario Comparisons
 
-One neutral family (zinc/stone).
+- Provide dual charts for baseline versus scenario.
+- Include delta labels in absolute and percentage terms.
 
-Two accent hues for energy and climate layers (e.g., green–blue).
+### Live Updates
 
-All themes via CSS variables (bg-accent, text-primary, etc.).
+- Stream nowcasts over WebSocket.
+- Show skeleton or `animate-pulse` placeholders while streaming.
 
-📊 Visualization Standards
+---
 
-Forecast Bands:
+## Data Contracts
 
-Display mean line + shaded 80/95% intervals.
+The application consumes a static dataset derived from [GeoBoundaries](https://www.geoboundaries.org/) and exposed via an internal route.
 
-Tooltip: mean, lo80, hi80, lo95, hi95, model_version.
-
-Spatial Heatmaps:
-
-District polygons colored by current_load or forecast_error.
-
-Tooltip shows load, weather, mobility, and error metrics.
-
-Scenario Comparisons:
-
-Dual charts (baseline vs. scenario).
-
-Delta labels in absolute & percentage terms.
-
-Live Updates:
-
-WebSocket feed for nowcasts.
-
-Skeleton or animate-pulse placeholders while streaming.
-
-🔗 Data Contracts
-
-The application consumes a single static dataset derived from [GeoBoundaries](https://www.geoboundaries.org/) and exposed via an internal route:
-
-Endpoint | Method | Description
----|---|---
-`/api/districts` | GET | Serves `public/data/lka_districts.geojson` containing Sri Lanka ADM2 polygons. The client assigns deterministic synthetic energy demand values to each district for visualisation.
+| Endpoint            | Method | Description                                                                                             |
+| ------------------- | ------ | ------------------------------------------------------------------------------------------------------- |
+| `/api/districts`    | GET    | Serves `public/data/lka_districts.geojson` (Sri Lanka ADM2 polygons). The client synthesizes demand.    |
 
 Response format (example):
 
-```
+```json
 {
   "type": "FeatureCollection",
   "features": [
@@ -157,85 +147,102 @@ Response format (example):
         "shapeISO": "LK-11",
         "energy_twh": 4.18
       },
-      "geometry": { "type": "MultiPolygon", "coordinates": [...] }
+      "geometry": { "type": "MultiPolygon", "coordinates": [] }
     }
   ]
 }
 ```
 
-🧩 Component Defaults
-Component	Guideline
-Cards, Modals, Tooltips	shadow-none, use border or ring for hierarchy
-Buttons	ring-1 focus, translate-y-[1px] active state
-Inputs	Clear border + ring-1 focus feedback
-Tooltips	Flat color background, no drop shadows
-Charts	Rounded edges off; minimal gridlines; clear labels
-♿ Accessibility
+---
 
-Use semantic HTML (<main>, <section>, <nav>)
+## Component Defaults
 
-Maintain focus visibility at all times
+| Component               | Guideline                                               |
+| ----------------------- | ------------------------------------------------------- |
+| Cards, Modals, Tooltips | Use `shadow-none`; rely on border or ring for hierarchy |
+| Buttons                 | Apply `ring-1` focus, `translate-y-[1px]` active state  |
+| Inputs                  | Provide a clear border plus `ring-1` focus feedback     |
+| Tooltips                | Use flat background colors with no drop shadows         |
+| Charts                  | Disable rounded edges; keep gridlines minimal           |
 
-ARIA live regions for streaming chart updates
+---
 
-Contrast ratio ≥ WCAG 2.1 AA
+## Accessibility
 
-🧠 State & Performance
+- Use semantic HTML (`<main>`, `<section>`, `<nav>`).
+- Maintain focus visibility at all times.
+- Provide ARIA live regions for streaming chart updates.
+- Ensure contrast ratios meet WCAG 2.1 AA.
 
-Fetch data via Server Components or Server Actions.
+---
 
-Live updates pushed via WebSocket.
+## State and Performance
 
-Cache recent forecasts with React Query or Zustand.
+- Fetch data via Server Components or Server Actions.
+- Push live updates with WebSocket.
+- Cache recent forecasts with React Query or Zustand.
+- Debounce streaming re-renders (250 ms target).
+- Use `react-virtual` for large district lists.
 
-Debounce re-renders (250ms) for streaming data.
+---
 
-Use react-virtual for large district lists.
+## Testing
 
-🧪 Testing
+```text
 apps/web/
   __tests__/formats.test.ts
+```
 
-Test coverage:
+Test coverage focus:
 
-Unit tests: formatting helpers (extend with geo-data utilities as new behaviour emerges)
+- Unit: formatting helpers (extend with geo-data utilities as behaviour emerges)
+- Visual regression: chart rendering (manual for now)
+- Accessibility: axe checks in CI
 
-Visual regression: chart rendering (manual for now)
+---
 
-Accessibility: axe checks in CI
+## Local Development
 
-💻 Local Development
+```bash
 # install dependencies
-pnpm i
+pnpm install
 
 # start dev server
-pnpm dev  # runs on localhost:3000
+pnpm dev  # runs on http://localhost:3000
 
 # setup environment
 cp .env.example .env.local
 # edit NEXT_PUBLIC_MAPBOX_TOKEN and NEXT_PUBLIC_WS_URL
+```
 
-Make Targets
+### Make Targets
+
+```make
 web:
-	@pnpm --filter @fluxcast/web dev
+  pnpm --filter @fluxcast/web dev
 
 web-build:
-	@pnpm --filter @fluxcast/web build && pnpm --filter @fluxcast/web start
+  pnpm --filter @fluxcast/web build && pnpm --filter @fluxcast/web start
+```
 
-📘 Docs Structure
+---
+
+## Docs Structure
+
+```text
 docs/
   overview.md          # product context, user roles, goals
   architecture.md      # UI data flow, API integration
   api.md               # web-to-R endpoints and payloads
   runbook.md           # deployment and troubleshooting
   onboarding.md        # developer setup and first forecast
+```
 
-🧾 Notes
+---
 
-Always remove inherited shadows with shadow-none.
+## Notes
 
-Promote reusable primitives to packages/ui when shared.
-
-Document new components or patterns in docs/architecture.md.
-
-Keep commits atomic and descriptive; use feature branches.
+- Remove inherited shadows with `shadow-none`.
+- Promote reusable primitives to `packages/ui` when shared.
+- Document new components or patterns in `docs/architecture.md`.
+- Keep commits atomic and descriptive by using feature branches.

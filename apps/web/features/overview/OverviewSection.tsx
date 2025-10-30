@@ -74,13 +74,13 @@ function computeSummary(features: DistrictEnergyFeature[]) {
     },
     {
       label: 'TOP DISTRICT SHARE',
-      helper: top ? top.properties.shapeName : '—',
-      value: top ? formatPercent(share) : '—',
+      helper: top ? top.properties.shapeName : 'N/A',
+      value: top ? formatPercent(share) : 'N/A',
     },
     {
       label: 'LOWEST DISTRICT',
-      helper: bottom ? bottom.properties.shapeName : '—',
-      value: bottom ? formatTWh(bottom.properties.energy_twh) : '—',
+      helper: bottom ? bottom.properties.shapeName : 'N/A',
+      value: bottom ? formatTWh(bottom.properties.energy_twh) : 'N/A',
     },
   ];
 

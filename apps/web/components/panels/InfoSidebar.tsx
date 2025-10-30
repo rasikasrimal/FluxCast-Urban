@@ -172,11 +172,11 @@ export default function InfoSidebar({ totalEnergy, meanEnergy, selected }: InfoS
             </div>
             {summary ? (
               <div className="flex flex-wrap gap-2">
-                <span className="inline-flex items-center gap-1 rounded-full bg-sky-100 px-2 py-1 text-[11px] font-medium uppercase tracking-[0.18em] text-sky-700 transition-colors duration-300 dark:bg-sky-500/10 dark:text-sky-200">
+                <span className="inline-flex items-center gap-1 rounded-full border border-[#38BDF8]/30 bg-[#38BDF8]/10 px-2 py-1 text-[11px] font-medium uppercase tracking-[0.18em] text-[#38BDF8] transition-colors duration-300">
                   Compare to Avg: {formatPercent(summary.comparePercent)}
                 </span>
-                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-1 text-[11px] font-medium uppercase tracking-[0.18em] text-emerald-700 transition-colors duration-300 dark:bg-emerald-500/10 dark:text-emerald-300">
-                  Δ Trend: {summary.delta >= 0 ? '+' : ''}{summary.delta.toFixed(2)} TWh
+                <span className="inline-flex items-center gap-1 rounded-full border border-[#6FDA44]/40 bg-[#6FDA44]/10 px-2 py-1 text-[11px] font-medium uppercase tracking-[0.18em] text-[#6FDA44] transition-colors duration-300">
+                  Delta Trend: {summary.delta >= 0 ? '+' : ''}{summary.delta.toFixed(2)} TWh
                 </span>
               </div>
             ) : null}
@@ -185,8 +185,8 @@ export default function InfoSidebar({ totalEnergy, meanEnergy, selected }: InfoS
           {summary ? (
             <div className="flex flex-col gap-3">
               <div className="flex items-center justify-between">
-                <span className="text-xs uppercase tracking-[0.18em] text-slate-500 dark:text-slate-400">Recent sparkline</span>
-                <span className="text-xs text-slate-500 dark:text-slate-400">12-month synthetic trend</span>
+                <span className="text-xs uppercase tracking-[0.18em] text-gray-400">Recent sparkline</span>
+                <span className="text-xs text-gray-500">12-month synthetic trend</span>
               </div>
               <Sparkline points={summary.trend} />
             </div>
