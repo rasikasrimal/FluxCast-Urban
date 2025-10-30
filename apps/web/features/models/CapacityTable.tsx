@@ -14,15 +14,16 @@ type Bucket = {
 
 function buildBuckets(values: number[]): Bucket[] {
   if (values.length === 0) return [];
-  const max = Math.max(...values);
-  const step = Math.max(max / 4, 1);
-  const buckets = [
-    { range: `0  -  ${step.toFixed(1)}`, min: 0, max: step },
-    { range: `${step.toFixed(1)}  -  ${(step * 2).toFixed(1)}`, min: step, max: step * 2 },
-    { range: `${(step * 2).toFixed(1)}  -  ${(step * 3).toFixed(1)}`, min: step * 2, max: step * 3 },
+  const maxValue = Math.max(...values);
+  const step = Math.max(maxValue / 4, 1);
+  const ranges = [
+    { range: `0 - ${step.toFixed(1)}`, min: 0, max: step },
+    { range: `${step.toFixed(1)} - ${(step * 2).toFixed(1)}`, min: step, max: step * 2 },
+    { range: `${(step * 2).toFixed(1)} - ${(step * 3).toFixed(1)}`, min: step * 2, max: step * 3 },
     { range: `>${(step * 3).toFixed(1)}`, min: step * 3, max: Infinity },
   ];
-  return buckets.map((bucket) => {
+
+  return ranges.map((bucket) => {
     const count = values.filter((value) => value >= bucket.min && value < bucket.max).length;
     const share = (count / values.length) * 100;
     return { range: bucket.range, districts: count, share } satisfies Bucket;
