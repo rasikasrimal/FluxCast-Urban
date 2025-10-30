@@ -185,7 +185,7 @@ export default function CapacityTable() {
                         tooltip={`${
                           districtBarPercent === null
                             ? 'No data'
-                            : `${Math.round(districtPercentOfRange ?? 0)}% of range · ${bucket.districts}`
+                            : `${Math.round(districtPercentOfRange ?? 0)}% of range for ${bucket.districts}`
                         }`}
                         ariaLabel={`${bucket.range} bucket districts ${bucket.districts}, ${
                           districtBarPercent === null
@@ -203,7 +203,7 @@ export default function CapacityTable() {
                         tooltip={`${
                           shareBarPercent === null
                             ? 'No data'
-                            : `${Math.round(sharePercentOfRange ?? 0)}% of range · ${formatPercent(bucket.share)}`
+                            : `${Math.round(sharePercentOfRange ?? 0)}% of range for ${formatPercent(bucket.share)}`
                         }`}
                         ariaLabel={`${bucket.range} bucket share ${formatPercent(bucket.share)}, ${
                           shareBarPercent === null
@@ -261,7 +261,7 @@ export default function CapacityTable() {
                         tooltip={`${
                           energyBarPercent === null
                             ? 'No data'
-                            : `${Math.round(energyPercentOfMax ?? 0)}% of max · ${formatTWh(district.energy)}`
+                            : `${Math.round(energyPercentOfMax ?? 0)}% of max for ${formatTWh(district.energy)}`
                         }`}
                         ariaLabel={`${district.name} energy ${formatTWh(district.energy)}, rank ${rank} of ${topRows.length}, ${
                           energyBarPercent === null
@@ -284,7 +284,7 @@ export default function CapacityTable() {
                         tooltip={`${
                           shareBarPercent === null
                             ? 'No data'
-                            : `${Math.round(sharePercentOfMax ?? 0)}% of max · ${formatPercent(district.share)}`
+                            : `${Math.round(sharePercentOfMax ?? 0)}% of max for ${formatPercent(district.share)}`
                         }`}
                         ariaLabel={`${district.name} share ${formatPercent(district.share)}, rank ${rank} of ${topRows.length}, ${
                           shareBarPercent === null

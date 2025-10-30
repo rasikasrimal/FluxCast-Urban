@@ -192,7 +192,7 @@ export default function DistrictsExplorer() {
                         tooltip={`${
                           energyBarPercent === null
                             ? 'No data'
-                            : `${Math.round(energyPercentOfMax ?? 0)}% of max · ${formatTWh(row.energy)}`
+                            : `${Math.round(energyPercentOfMax ?? 0)}% of max for ${formatTWh(row.energy)}`
                         }`}
                         ariaLabel={energyAriaLabel}
                       />
@@ -206,7 +206,7 @@ export default function DistrictsExplorer() {
                         tooltip={`${
                           shareBarPercent === null
                             ? 'No data'
-                            : `${Math.round(sharePercentOfMax ?? 0)}% of max · ${formatPercent(row.share)}`
+                            : `${Math.round(sharePercentOfMax ?? 0)}% of max for ${formatPercent(row.share)}`
                         }`}
                         ariaLabel={shareAriaLabel}
                       />
