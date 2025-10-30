@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
 import DistrictMap from '@/components/maps/DistrictMap';
 import InfoSidebar from '@/components/panels/InfoSidebar';
 import TopDistrictBar from '@/components/charts/TopDistrictBar';
@@ -92,6 +92,10 @@ export default function OverviewSection({ initialFeatures }: OverviewSectionProp
   const features = useDistrictStore(selectFeatures);
   const selected = useDistrictStore(selectSelectedFeature);
 
+  const openEarthEngine = useCallback(() => {
+    window.open('/earth', '_blank', 'noopener,noreferrer');
+  }, []);
+
   useEffect(() => {
     setFeatures(initialFeatures);
   }, [initialFeatures, setFeatures]);
@@ -109,6 +113,22 @@ export default function OverviewSection({ initialFeatures }: OverviewSectionProp
           Explore district-level synthetic electricity demand, compare leaders, and track how local performance stacks against
           national benchmarks.
         </p>
+        <div className="mt-2 flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            onClick={openEarthEngine}
+            className={[
+              'inline-flex items-center justify-center rounded-full border border-white/10 bg-[#38BDF8]/10 px-4 py-2 text-sm font-semibold text-white transition',
+              'hover:border-[#38BDF8]/60 hover:bg-[#38BDF8]/20',
+              'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#38BDF8]',
+            ].join(' ')}
+          >
+            Open in Google Earth
+          </button>
+          <span className="text-xs text-gray-500">
+            Launches an Earth Engine workspace in a new tab with rich layer controls and exports.
+          </span>
+        </div>
       </header>
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
