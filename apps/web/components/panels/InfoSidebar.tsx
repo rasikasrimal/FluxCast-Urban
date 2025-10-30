@@ -130,11 +130,11 @@ export default function InfoSidebar({ totalEnergy, meanEnergy, selected }: InfoS
   return (
     <aside className="flex h-full flex-col gap-4 rounded-3xl fc-surface p-6 text-white">
       {!selected ? (
-        <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center text-sm text-gray-400">
+        <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center text-sm text-white">
           <span className="rounded-full bg-white/10 px-3 py-1 text-xs font-medium uppercase tracking-[0.18em] text-white">
             Select a district
           </span>
-          <p className="max-w-[16rem] text-xs text-gray-500">Click a district on the map to reveal detailed metrics, rank, and a recent demand trend.</p>
+          <p className="max-w-[16rem] text-xs text-white">Click a district on the map to reveal detailed metrics, rank, and a recent demand trend.</p>
         </div>
       ) : (
         <div className="flex flex-1 flex-col gap-5">
@@ -144,7 +144,7 @@ export default function InfoSidebar({ totalEnergy, meanEnergy, selected }: InfoS
                 {selected.properties.shapeISO}
               </span>
               {summary ? (
-                <span className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-medium uppercase tracking-[0.18em] text-gray-300">
+                <span className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-medium uppercase tracking-[0.18em] text-white">
                   Rank #{summary.rank}
                 </span>
               ) : null}
@@ -152,22 +152,22 @@ export default function InfoSidebar({ totalEnergy, meanEnergy, selected }: InfoS
             <h3 className="text-xl font-semibold text-white">
               {selected.properties.shapeName}
             </h3>
-            <p className="text-xs text-gray-400">
+            <p className="text-xs text-white">
               Synthetic electricity demand from GeoBoundaries ADM2 dataset.
             </p>
           </header>
 
           <div className="flex flex-col gap-3 rounded-2xl bg-black/40 p-4 text-sm text-white">
             <div className="flex items-center justify-between">
-              <span className="text-xs uppercase tracking-[0.18em] text-gray-400">Energy</span>
-              <span className="text-lg font-semibold text-[#6FDA44]">{formatTWh(selected.properties.energy_twh)}</span>
+              <span className="text-xs uppercase tracking-[0.18em] text-white">Energy</span>
+              <span className="text-lg font-semibold text-[#38BDF8]">{formatTWh(selected.properties.energy_twh)}</span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-xs uppercase tracking-[0.18em] text-gray-400">Share of total</span>
+              <span className="text-xs uppercase tracking-[0.18em] text-white">Share of total</span>
               <span className="text-sm font-medium text-white">{summary ? formatPercent(summary.share) : 'N/A'}</span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-xs uppercase tracking-[0.18em] text-gray-400">Latest point</span>
+              <span className="text-xs uppercase tracking-[0.18em] text-white">Latest point</span>
               <span className="text-sm font-medium text-white">{summary ? formatTWh(summary.last) : 'N/A'}</span>
             </div>
             {summary ? (
@@ -175,7 +175,7 @@ export default function InfoSidebar({ totalEnergy, meanEnergy, selected }: InfoS
                 <span className="inline-flex items-center gap-1 rounded-full border border-[#38BDF8]/30 bg-[#38BDF8]/10 px-2 py-1 text-[11px] font-medium uppercase tracking-[0.18em] text-[#38BDF8] transition-colors duration-300">
                   Compare to Avg: {formatPercent(summary.comparePercent)}
                 </span>
-                <span className="inline-flex items-center gap-1 rounded-full border border-[#6FDA44]/40 bg-[#6FDA44]/10 px-2 py-1 text-[11px] font-medium uppercase tracking-[0.18em] text-[#6FDA44] transition-colors duration-300">
+                <span className="inline-flex items-center gap-1 rounded-full border border-[#38BDF8]/40 bg-[#38BDF8]/10 px-2 py-1 text-[11px] font-medium uppercase tracking-[0.18em] text-[#38BDF8] transition-colors duration-300">
                   Delta Trend: {summary.delta >= 0 ? '+' : ''}{summary.delta.toFixed(2)} TWh
                 </span>
               </div>
@@ -185,8 +185,8 @@ export default function InfoSidebar({ totalEnergy, meanEnergy, selected }: InfoS
           {summary ? (
             <div className="flex flex-col gap-3">
               <div className="flex items-center justify-between">
-                <span className="text-xs uppercase tracking-[0.18em] text-gray-400">Recent sparkline</span>
-                <span className="text-xs text-gray-500">12-month synthetic trend</span>
+                <span className="text-xs uppercase tracking-[0.18em] text-white">Recent sparkline</span>
+                <span className="text-xs text-white">12-month synthetic trend</span>
               </div>
               <Sparkline points={summary.trend} />
             </div>

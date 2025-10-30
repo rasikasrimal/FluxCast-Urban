@@ -415,9 +415,9 @@ export default function DistrictMap({ totalEnergy }: DistrictMapProps) {
         style={{ left: point.x + 16, top: point.y + 16 }}
         className="pointer-events-none absolute z-10 w-56 rounded-xl border border-white/15 bg-black/80 p-3 text-xs text-white shadow-[0_0_18px_rgba(59,130,246,0.25)] backdrop-blur"
       >
-        <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-gray-300">{feature.properties.shapeName}</p>
+        <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-white">{feature.properties.shapeName}</p>
         <p className="mt-1 text-sm font-semibold text-white">{formatTWh(value)}</p>
-        <p className="mt-1 text-[11px] text-gray-400">Share: {formatPercent(share)}</p>
+        <p className="mt-1 text-[11px] text-white">Share: {formatPercent(share)}</p>
       </div>
     );
   }, [features.length, hoverInfo, totalEnergy]);
@@ -427,7 +427,7 @@ export default function DistrictMap({ totalEnergy }: DistrictMapProps) {
       <div ref={containerRef} className="h-full w-full" />
       {tooltip}
       {!features.length && !usageStatus.locked ? (
-        <div className="absolute inset-0 flex items-center justify-center bg-black/75 text-sm text-gray-300 backdrop-blur">
+        <div className="absolute inset-0 flex items-center justify-center bg-black/75 text-sm text-white backdrop-blur">
           Loading map…
         </div>
       ) : null}
@@ -438,17 +438,17 @@ export default function DistrictMap({ totalEnergy }: DistrictMapProps) {
         </div>
       ) : null}
       {usageStatus.locked ? (
-        <div className="absolute inset-0 z-30 flex flex-col items-center justify-center gap-3 bg-black/85 px-6 text-center text-sm text-gray-200 backdrop-blur">
+        <div className="absolute inset-0 z-30 flex flex-col items-center justify-center gap-3 bg-black/85 px-6 text-center text-sm text-white backdrop-blur">
           <p className="font-semibold text-white">Map temporarily unavailable</p>
-          <p className="max-w-sm text-gray-300">
+          <p className="max-w-sm text-white">
             Mapbox usage for this month has reached the free-tier allowance. Mapping is paused to avoid extra costs. It will automatically resume once the quota resets.
           </p>
-          <p className="text-xs text-gray-400">Try again later or upgrade the Mapbox plan.</p>
+          <p className="text-xs text-white">Try again later or upgrade the Mapbox plan.</p>
         </div>
       ) : null}
       <div
         className={clsx(
-          'pointer-events-none absolute right-4 top-4 z-10 flex flex-col gap-1 rounded-lg border border-white/10 bg-black/70 px-3 py-2 text-[11px] text-gray-300 shadow-[0_0_12px_rgba(59,189,248,0.18)] backdrop-blur transition-colors duration-300',
+          'pointer-events-none absolute right-4 top-4 z-10 flex flex-col gap-1 rounded-lg border border-white/10 bg-black/70 px-3 py-2 text-[11px] text-white shadow-[0_0_12px_rgba(59,189,248,0.18)] backdrop-blur transition-colors duration-300',
         )}
       >
         <span className="font-semibold uppercase tracking-[0.22em] text-white">Energy Scale</span>
@@ -462,12 +462,13 @@ export default function DistrictMap({ totalEnergy }: DistrictMapProps) {
               />
             ))}
           </div>
-          <span className="tabular-nums text-gray-400">{formatTWh(energyRange.min)}</span>
-          <span className="tabular-nums text-gray-400">{formatTWh(energyRange.max)}</span>
+          <span className="tabular-nums text-white">{formatTWh(energyRange.min)}</span>
+          <span className="tabular-nums text-white">{formatTWh(energyRange.max)}</span>
         </div>
       </div>
     </div>
   );
 }
+
 
 

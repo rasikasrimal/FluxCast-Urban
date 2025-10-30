@@ -30,7 +30,7 @@ export function AppShell({ children }: AppShellProps) {
         <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4">
           <div className="text-lg font-semibold tracking-tight text-white">FluxCast Urban</div>
           <nav aria-label="Main navigation">
-            <ul className="flex items-center gap-4 text-sm font-medium text-gray-300">
+            <ul className="flex items-center gap-4 text-sm font-medium text-white">
               {navItems.map((item) => (
                 <li key={item.href}>
                   <Link
@@ -49,7 +49,7 @@ export function AppShell({ children }: AppShellProps) {
         {children}
       </main>
       <footer className="border-t border-white/10 bg-black/90 backdrop-blur">
-        <div className="mx-auto flex max-w-7xl flex-col gap-2 px-6 py-4 text-xs uppercase tracking-[0.2em] text-gray-400 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mx-auto flex max-w-7xl flex-col gap-2 px-6 py-4 text-xs uppercase tracking-[0.2em] text-white sm:flex-row sm:items-center sm:justify-between">
           <span>© {currentYear} FluxCast Urban</span>
           <span>Realtime Energy Intelligence</span>
           <span>GeoBoundaries (CC BY 4.0)</span>

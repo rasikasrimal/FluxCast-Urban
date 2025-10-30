@@ -28,11 +28,11 @@ function SummaryCard({ label, helper, value }: SummaryMetric) {
   return (
     <div className="group relative overflow-hidden rounded-2xl border border-white/10 bg-[#0A0A0A] p-5 text-white shadow-[0_0_15px_rgba(255,255,255,0.05)] transition-transform duration-300 hover:border-white/20 hover:shadow-[0_0_20px_rgba(59,189,248,0.15)]">
       <div className="flex flex-col gap-2">
-        <span className="text-xs font-medium uppercase tracking-[0.18em] text-gray-400">{label}</span>
-        <span className="text-2xl font-semibold tabular-nums text-[#6FDA44] transition-colors duration-300 group-hover:text-[#38BDF8]">
+        <span className="text-xs font-medium uppercase tracking-[0.18em] text-white">{label}</span>
+        <span className="text-2xl font-semibold tabular-nums text-[#38BDF8] transition-colors duration-300 group-hover:text-[#38BDF8]">
           {value}
         </span>
-        <span className="text-xs text-gray-500">{helper}</span>
+        <span className="text-xs text-white">{helper}</span>
       </div>
       <div className="pointer-events-none absolute inset-0 rounded-2xl transition duration-300 group-hover:ring-1 group-hover:ring-[#38BDF8]/40" />
     </div>
@@ -108,11 +108,11 @@ export default function OverviewSection({ initialFeatures }: OverviewSectionProp
   return (
     <section className="flex flex-col gap-8 text-white">
       <header className="flex flex-col gap-2">
-        <p className="text-sm font-medium uppercase tracking-[0.24em] text-gray-400">Sri Lanka</p>
+        <p className="text-sm font-medium uppercase tracking-[0.24em] text-white">Sri Lanka</p>
         <h1 className="text-3xl font-semibold text-white">
           District Energy Intelligence Panel
         </h1>
-        <p className="max-w-2xl text-sm text-gray-400">
+        <p className="max-w-2xl text-sm text-white">
           Explore district-level synthetic electricity demand, compare leaders, and track how local performance stacks against
           national benchmarks.
         </p>
@@ -124,7 +124,7 @@ export default function OverviewSection({ initialFeatures }: OverviewSectionProp
           >
             Open in Earth Engine
           </button>
-          <span className="text-xs text-gray-500">
+          <span className="text-xs text-white">
             Launches an Earth Engine workspace in a new tab with rich layer controls and exports.
           </span>
         </div>
