@@ -16,6 +16,8 @@ type OverviewSectionProps = {
   initialFeatures: DistrictEnergyFeature[];
 };
 
+const earthEngineAppUrl = process.env.NEXT_PUBLIC_EARTH_ENGINE_APP_URL;
+
 type SummaryMetric = {
   label: string;
   helper: string;
@@ -93,7 +95,8 @@ export default function OverviewSection({ initialFeatures }: OverviewSectionProp
   const selected = useDistrictStore(selectSelectedFeature);
 
   const openEarthEngine = useCallback(() => {
-    window.open('/earth', '_blank', 'noopener,noreferrer');
+    const target = earthEngineAppUrl ?? '/earth';
+    window.open(target, '_blank', 'noopener');
   }, []);
 
   useEffect(() => {
@@ -117,13 +120,9 @@ export default function OverviewSection({ initialFeatures }: OverviewSectionProp
           <button
             type="button"
             onClick={openEarthEngine}
-            className={[
-              'inline-flex items-center justify-center rounded-full border border-white/10 bg-[#38BDF8]/10 px-4 py-2 text-sm font-semibold text-white transition',
-              'hover:border-[#38BDF8]/60 hover:bg-[#38BDF8]/20',
-              'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#38BDF8]',
-            ].join(' ')}
+            className="rounded-full px-3 py-1.5 text-xs font-semibold tracking-wider ring-1 ring-slate-300 bg-white/90 hover:bg-white dark:bg-slate-900/80 dark:ring-slate-700"
           >
-            Open in Google Earth
+            Open in Earth Engine
           </button>
           <span className="text-xs text-gray-500">
             Launches an Earth Engine workspace in a new tab with rich layer controls and exports.

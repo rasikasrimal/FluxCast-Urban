@@ -1,69 +1,46 @@
-# Google Earth Engine Sri Lanka Explorer
+# Google Earth Engine Sri Lanka App Playbook
 
-This note documents how to keep the `/earth` experience in sync with the FluxCast dashboard. The route simply embeds a
-shareable Google Earth Engine web app or Code Editor script URL. Everything below assumes you are signed into Earth
-Engine with an account that has access to the required datasets.
+This guide explains how to maintain the FluxCast Sri Lanka Earth Engine experience and keep the web dashboard wired to the published app URL. The dashboard never embeds the Code Editor directly; instead it links out to a deployed Earth Engine App so users can explore the map in a dedicated tab.
 
-## 1. Create or update the Earth Engine workspace
+## 1. Publish (or refresh) the Earth Engine App
 
-1. Open the [Google Earth Engine Code Editor](https://code.earthengine.google.com/) and create a new script named
-   `SriLanka_Energy_Explorer` in a shared repository for the team.
-2. Paste the script from [`docs/earth-engine-script.js`](./earth-engine-script.js) into the editor. The script defines:
-   - Sentinel-2, VIIRS, SRTM elevation, WorldPop population density, GAUL administrative boundaries, and an optional
-     district energy choropleth layer (toggle via the `DISTRICT_ENERGY_ASSET` constant).
-   - Layer toggles with mini legends for every dataset.
-   - A time slider with "Last 30 days", "Last 12 months", and "Custom" presets that feed Sentinel-2 and VIIRS.
-   - Measurement tools for distance and area, an export button for PNG snapshots plus the current viewport footprint as
-     GeoJSON, a reset-to-Sri-Lanka shortcut, and base map choices (satellite, terrain, road).
-3. Update the optional constants near the top of the script:
-   - `DISTRICT_ENERGY_ASSET` should point to the Earth Engine asset id for our district-level energy features. The asset
-     should expose an `energy_twh` property used in the choropleth.
-   - `DEFAULT_S2_DAYS` and `DEFAULT_VIIRS_MONTHS` can be tuned if you want different default date windows.
-4. Click **Run** to confirm the controls render correctly. The map will be clamped to the Sri Lanka bounds
-   `[[79.35, 5.4], [82.15, 10.1]]` with the camera centered at latitude `7.8731`, longitude `80.7718` and a pitch/bearing
-   of `0`.
+1. Open the [Google Earth Engine Code Editor](https://code.earthengine.google.com/).
+2. Create a script at `users/fluxcast-urban/sri_lanka_energy:dashboard` and paste the contents of [`docs/earth-engine-script.js`](./earth-engine-script.js).
+3. Click **Run** to confirm the night-time lights trend renders over Sri Lanka alongside the boundary overlay.
+4. Deploy the script as an App via **Apps → Create deployment**. Use the metadata:
+   - **Title:** FluxCast (or similar)
+   - **Description:** FluxCast Urban
+   - **Sharing:** Anyone with the link
+5. After deployment, copy the public app URL. It will look like `https://users.earthengine.app/view/fluxcast-sri-lanka-energy`.
 
-## 2. Publish and capture the shareable URL
+## 2. Wire the dashboard
 
-1. Inside the Code Editor, select **Apps → Create deployment**. Use the default cloud project or the one the team shares.
-2. Provide `Sri Lanka Explorer` for the title and mark the app as **Anyone with the link** (no sign-in required).
-3. Publish the app and copy the generated URL (for example
-   `https://users.earthengine.app/view/fluxcast-sri-lanka-explorer`).
-4. Update the web client environment by setting
-   `NEXT_PUBLIC_EARTH_ENGINE_APP_URL=https://users.earthengine.app/view/fluxcast-sri-lanka-explorer`.
-   - For local development, add it to `apps/web/.env.local`.
-   - For production, store it in the hosting platform's environment settings.
+1. Add the URL to your local environment by editing `apps/web/.env.local`:
+   ```bash
+   NEXT_PUBLIC_EARTH_ENGINE_APP_URL="https://users.earthengine.app/view/fluxcast-sri-lanka-energy"
+   ```
+2. Mirror the same variable in production (Vercel, Netlify, Render, etc.).
+3. Redeploy the web client. The **Open in Earth Engine** button within the overview panel and the `/earth` helper route will now open the published app in a new tab. When the variable is missing, `/earth` shows a friendly checklist that explains how to deploy the app.
 
-The `/earth` route and the "Open in Google Earth" button will automatically read the new URL and use it for both the
-embedded iframe and the "Open full Earth Engine view" action.
+## 3. Night lights trend script highlights
 
-## 3. Adjusting date ranges and layers
+The maintained script focuses on the DMSP-OLS night-time lights archive and computes a per-pixel linear trend across the 1992–2013 record. Key implementation details:
 
-- **Sentinel-2** – change `DEFAULT_S2_DAYS` (default `30`) to adjust the "Last 30 days" window. The time slider presets
-  rely on this constant. You can also update the slider's minimum/maximum values by editing the
-  `createTimeControls` function in the script.
-- **VIIRS night lights** – change `DEFAULT_VIIRS_MONTHS` (default `12`) to shift the "Last 12 months" window.
-- **Nightly/Sentinel custom ranges** – use the "Custom" preset in the panel to pick arbitrary start/end dates. The map
-  waits for 400 ms after you stop sliding before it requests new imagery to avoid spamming the servers.
-- **Legends and palettes** – each layer defines its legend ramp in `LEGENDS`. Update the hex colors to match any new
-  styling requirements. The UI regenerates automatically when you rerun the script.
-- **District energy choropleth** – supply an asset and, if desired, edit the `ENERGY_BREAKS` array to tweak the class
-  breaks shown in the legend. Setting `DISTRICT_ENERGY_ASSET` to `null` hides the layer entirely.
+- Adds a `year` band measured as years since 1991 to enable regression against the `stable_lights` band.
+- Clips every image to the Sri Lanka boundary from `FAO/GAUL_SIMPLIFIED_500m/2015/level0` before analysis.
+- Applies `ee.Reducer.linearFit()` to extract slope (`scale`) and intercept (`offset`) images.
+- Visualizes positive change in red, negative change in blue, and the intercept in green to highlight relative baseline brightness.
 
-## 4. Export workflows
+Modify the palette, geometry, or dataset in [`docs/earth-engine-script.js`](./earth-engine-script.js) and redeploy the App whenever new requirements appear.
 
-- **PNG snapshot** – the "Export PNG" button uses `getThumbURL` to download the currently visible layer at the active
-  zoom level, respecting the Sri Lanka bounds. A new browser tab will open with the rendered PNG.
-- **GeoJSON footprint** – the "Export Viewport" action serializes the current map bounds into a GeoJSON polygon and opens
-  [geojson.io](https://geojson.io) with the geometry preloaded. Save the footprint locally from that site.
+## 4. REST API testing from Colab
 
-## 5. Troubleshooting
+Use [`docs/earth-engine-rest-colab.md`](./earth-engine-rest-colab.md) for a drop-in Colab cell that authenticates with the FluxCast service account and fetches a Sentinel-2 thumbnail through the Earth Engine REST API. The sample demonstrates:
 
-- If the iframe is blank, ensure the published app allows anonymous access and that the host running the dashboard can
-  reach `users.earthengine.app` domains.
-- If layers are missing, confirm the corresponding asset ids still exist and that the user publishing the app has access.
-- Remember to click **Deploy** again after making changes in the Code Editor; otherwise the embed continues to serve the
-  previous build.
+- Creating a scoped `AuthorizedSession` with `google.oauth2.service_account` credentials.
+- Listing assets within the public Sentinel-2 collection filtered by time range, bounds, and cloud percentage.
+- Requesting a PNG thumbnail for the first match using the `getPixels` endpoint and displaying it inline.
 
-With these steps the FluxCast dashboard stays linked to a rich Google Earth Engine exploration surface tailored to Sri
-Lanka.
+> **Security note:** Never commit service account keys. In Colab, upload a throwaway key for testing and delete it afterwards. In production environments rely on Secret Manager or Workload Identity.
+
+Following this workflow keeps the published Earth Engine App and the dashboard integration in sync without leaking credentials or depending on blocked Code Editor embeds.
