@@ -21,7 +21,7 @@ body {
   margin: 0;
   background-color: var(--fc-color-background);
   color: var(--fc-color-text-primary);
-  font-family: 'Helvetica Neue', Helvetica, 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-family: var(--font-inter), 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 }
 
 a {
@@ -114,4 +114,5 @@ button:disabled {
   border-radius: inherit !important;
   box-shadow: none !important;
 }
+
 
