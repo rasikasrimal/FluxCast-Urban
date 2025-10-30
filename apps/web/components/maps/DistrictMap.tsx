@@ -44,7 +44,45 @@ function getStyleForTheme(theme: 'light' | 'dark') {
   return theme === 'dark' ? DARK_STYLE : LIGHT_STYLE;
 }
 
-function toFeatureCollection(features: DistrictEnergyFeature[]) {
+  const OCEAN_COLOR = '#000000';
+
+  function applyOceanColor(map: mapboxgl.Map) {
+    const style = map.getStyle();
+    if (style?.layers) {
+      const backgroundLayer = style.layers.find((layer) => layer.type === 'background');
+      if (backgroundLayer?.id) {
+        try {
+          map.setPaintProperty(backgroundLayer.id, 'background-color', OCEAN_COLOR);
+        } catch (error) {
+          console.warn('Failed to set background color', error);
+        }
+      }
+    }
+
+    const fillTargets = ['water', 'waterarea', 'ocean', 'water-shadow'];
+    fillTargets.forEach((layerId) => {
+      if (map.getLayer(layerId)) {
+        try {
+          map.setPaintProperty(layerId, 'fill-color', OCEAN_COLOR);
+        } catch (error) {
+          console.warn(`Failed to set fill color for ${layerId}`, error);
+        }
+      }
+    });
+
+    const lineTargets = ['waterway', 'waterway-shadow'];
+    lineTargets.forEach((layerId) => {
+      if (map.getLayer(layerId)) {
+        try {
+          map.setPaintProperty(layerId, 'line-color', OCEAN_COLOR);
+        } catch (error) {
+          console.warn(`Failed to set line color for ${layerId}`, error);
+        }
+      }
+    });
+  }
+
+  function toFeatureCollection(features: DistrictEnergyFeature[]) {
   return {
     type: 'FeatureCollection' as const,
     features,
@@ -171,6 +209,7 @@ export default function DistrictMap({ totalEnergy }: DistrictMapProps) {
     appliedThemeRef.current = themeRef.current;
 
     map.on('load', () => {
+      applyOceanColor(map);
       if (!map.getSource(SOURCE_ID)) {
         map.addSource(SOURCE_ID, {
           type: 'geojson',
@@ -287,6 +326,7 @@ export default function DistrictMap({ totalEnergy }: DistrictMapProps) {
     map.setStyle(style);
 
     const handleStyleData = () => {
+      applyOceanColor(map);
       if (!map.getSource(SOURCE_ID)) {
         map.addSource(SOURCE_ID, {
           type: 'geojson',
@@ -352,6 +392,7 @@ export default function DistrictMap({ totalEnergy }: DistrictMapProps) {
     }
     const map = mapRef.current;
     const apply = () => {
+      applyOceanColor(map);
       const source = map.getSource(SOURCE_ID) as mapboxgl.GeoJSONSource | undefined;
       if (source) {
         source.setData(toFeatureCollection(features));
@@ -375,6 +416,7 @@ export default function DistrictMap({ totalEnergy }: DistrictMapProps) {
     }
     const map = mapRef.current;
     const apply = () => {
+      applyOceanColor(map);
       const hasSource = !!map.getSource(SOURCE_ID);
       if (hasSource && selectedIdRef.current) {
         map.setFeatureState({ source: SOURCE_ID, id: selectedIdRef.current }, { selected: false });
@@ -424,7 +466,7 @@ export default function DistrictMap({ totalEnergy }: DistrictMapProps) {
 
   return (
     <div className="relative h-full w-full bg-transparent">
-      <div ref={containerRef} className="h-full w-full" />
+      <div ref={containerRef} className="h-full w-full rounded-3xl" />
       {tooltip}
       {!features.length && !usageStatus.locked ? (
         <div className="absolute inset-0 flex items-center justify-center bg-black/75 text-sm text-white backdrop-blur">
@@ -448,7 +490,7 @@ export default function DistrictMap({ totalEnergy }: DistrictMapProps) {
       ) : null}
       <div
         className={clsx(
-          'pointer-events-none absolute right-4 top-4 z-10 flex flex-col gap-1 rounded-lg border border-white/10 bg-black/70 px-3 py-2 text-[11px] text-white shadow-[0_0_12px_rgba(59,189,248,0.18)] backdrop-blur transition-colors duration-300',
+          'pointer-events-none absolute right-4 top-4 z-10 flex flex-col gap-1 rounded-2xl bg-black/60 px-3 py-2 text-[11px] text-white backdrop-blur transition-colors duration-300' ,
         )}
       >
         <span className="font-semibold uppercase tracking-[0.22em] text-white">Energy Scale</span>
@@ -469,6 +511,10 @@ export default function DistrictMap({ totalEnergy }: DistrictMapProps) {
     </div>
   );
 }
+
+
+
+
 
 
 
