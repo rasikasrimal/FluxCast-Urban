@@ -1,4 +1,4 @@
-import AppShell from '@/components/layout/AppShell';
+import { AppShell } from '@/components/layout/AppShell';
 import OverviewSection from '@/features/overview/OverviewSection';
 import { fetchGeoBoundaries } from '@/lib/geojson';
 

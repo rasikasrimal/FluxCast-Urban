@@ -1,4 +1,4 @@
-import AppShell from '@/components/layout/AppShell';
+import { AppShell } from '@/components/layout/AppShell';
 import ScenarioPanel from '@/features/scenarios/ScenarioPanel';
 import { DistrictDataProvider } from '@/stores/district-data';
 
