@@ -1,7 +1,13 @@
 import Link from 'next/link';
+import type { Route } from 'next';
 import { ReactNode } from 'react';
 
-const navItems = [
+type NavItem = {
+  href: Route;
+  label: string;
+};
+
+const navItems: NavItem[] = [
   { href: '/', label: 'Overview' },
   { href: '/districts', label: 'Districts' },
   { href: '/scenarios', label: 'Scenarios' },

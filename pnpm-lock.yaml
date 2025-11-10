@@ -78,6 +78,12 @@ importers:
       '@types/d3':
         specifier: 7.4.3
         version: 7.4.3
+      '@types/d3-scale':
+        specifier: 4.0.9
+        version: 4.0.9
+      '@types/d3-scale-chromatic':
+        specifier: 3.1.0
+        version: 3.1.0
       '@types/geojson':
         specifier: 7946.0.14
         version: 7946.0.14

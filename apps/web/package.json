@@ -30,6 +30,8 @@
     "@fluxcast/tsconfig": "workspace:*",
     "@playwright/test": "1.51.1",
     "@types/d3": "7.4.3",
+    "@types/d3-scale": "4.0.9",
+    "@types/d3-scale-chromatic": "3.1.0",
     "@types/geojson": "7946.0.14",
     "@types/node": "22.8.4",
     "@types/react": "19.2.2",
